@@ -1068,7 +1068,7 @@ R("b2-21", 4, [
 ]);
 R("b2-21", 5, [
   E("مَا عِنْدِي قَلَمٌ ____ دَفْتَرٌ.", ["وَلَا", "وَمَا", "أَوْ", "لَكِنْ"], "مَا … وَلَا.", ["Zweites Glied mit وَلَا.", "„oder“.", "„aber“."]),
-  F("Was heißt مَهْلًا?", "مَهْلًا يَا أَخِي!", ["langsam, nicht so schnell", "schnell!", "willkommen", "danke"], "مَهْلًا = gemach.", ["Gegenteil.", "Falsch.", "Falsch."]),
+  F("Was heißt مَهْلًا?", "مَهْلًا يَا أَخِي!", ["langsam, nicht so schnell", "schnell!", "willkommen", "danke"], "مَهْلًا bittet jemanden, sich Zeit zu lassen: مَهْلًا يَا أَخِي! „Langsam, mein Bruder, nicht so schnell!“", ["„schnell!“ ist das Gegenteil – das wäre أَسْرِعْ!", "„willkommen“ heißt أَهْلًا وَسَهْلًا.", "„danke“ heißt شُكْرًا."]),
   F("Was ist اللَّائِي?", "اللَّائِي", ["eine andere Form von اللَّاتِي", "eine Form von الَّذِينَ", "„die beiden“", "ein Fragewort"], "Relativpronomen f. Pl.", ["Maskulin.", "Dual.", "Kein Fragewort."]),
   U("Weder … noch", "مَا فِي الْبَيْتِ خُبْزٌ. مَا فِي الْبَيْتِ لَبَنٌ.", ["مَا فِي الْبَيْتِ خُبْزٌ وَلَا لَبَنٌ.", "مَا فِي الْبَيْتِ خُبْزٌ أَوْ لَبَنٌ.", "مَا فِي الْبَيْتِ خُبْزٌ وَمَا لَبَنٌ.", "لَا فِي الْبَيْتِ خُبْزٌ لَا لَبَنٌ."], "مَا … وَلَا.", ["„oder“.", "Zweites Glied وَلَا.", "Falsch."]),
   U("Übersetze ins Arabische", "Ich habe weder einen Bruder noch eine Schwester.", ["مَا لِي أَخٌ وَلَا أُخْتٌ.", "مَا لِي أَخٌ أَوْ أُخْتٌ.", "لِي أَخٌ وَلَا أُخْتٌ.", "مَا لِي أَخًا وَلَا أُخْتًا."], "مَا … وَلَا.", ["„oder“.", "Erste Verneinung fehlt.", "marfūʿ."]),
