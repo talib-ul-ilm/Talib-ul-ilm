@@ -1,7 +1,7 @@
 /* Service worker: makes Ṭālibu l-ʿIlm installable and usable offline.
    Own files: network first (always the newest version when online), cache as fallback.
    Fonts and the Firebase SDK: cache first. Firebase data itself is never cached here. */
-var CACHE = "fiqh-kompass-v106";
+var CACHE = "fiqh-kompass-v107";
 var REMIND = "fiqh-reminder";   // state of the weekly-quiz reminder (reminder.js), kept across updates
 var CORE = [
   "./", "index.html", "datenschutz.html", "manifest.webmanifest", "i18n-en.js", "i18n.js",
