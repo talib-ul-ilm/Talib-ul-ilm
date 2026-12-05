@@ -441,7 +441,7 @@
     if (!GEN) return;
     while (gen.n < upTo) {
       gen.n++;
-      genBatch(gen.n).forEach(function (q) { if (!seenIds[q._lid]) { seenIds[q._lid] = 1; ALL_IRAB.push(q); QS.push(q); } });
+      genBatch(gen.n).forEach(function (q) { if (!seenIds[q._lid]) { seenIds[q._lid] = 1; if (window.MADINA_BEGRIFFE) window.MADINA_BEGRIFFE.question(q); ALL_IRAB.push(q); QS.push(q); } });
     }
   }
   function genLoaded() {
@@ -1221,6 +1221,26 @@
     if (n === state.book) return;
     state.book = n; state.lesson = null; state.filter = ""; lastRound = null; remember(); render();
   });
+  /* Arabic technical terms instead of German grammar words (arabisch/begriffe.js): „im Genitiv“ → مَجْرُور,
+     „Khabar“ → خَبَر … Only now, after all ids and rule assignments, so progress and rules stay as they were.
+     Vocabulary and translation questions keep their German meanings. */
+  var BEGR = window.MADINA_BEGRIFFE;
+  function begriffe(q) {
+    if (!BEGR || q.area === "uebersetzen" || /^ar-[vdu]-/.test(q._lid)) return;
+    if (/^ar-p-/.test(q._lid)) { if (!q._begriffe) { q._begriffe = 1; q.q = BEGR.text(q.q); } return; }
+    BEGR.question(q);
+  }
+  if (BEGR) {
+    QS.forEach(begriffe); EXTRA.forEach(begriffe); SATZ.forEach(begriffe);
+    LESSONS.forEach(function (l) {
+      l.title = BEGR.text(l.title);
+      if (l.grammar) l.grammar = l.grammar.map(BEGR.text);
+      l.model.forEach(function (md) { md.words.forEach(function (w) { w[2] = BEGR.text(w[2]); }); });
+    });
+    (M.glossary || []).forEach(function (g) { g[2] = BEGR.text(g[2]); });
+    (M.irabIntro || []).forEach(function (sec) { sec.p = sec.p.map(BEGR.text); });
+    (window.SARF_REGELN || []).forEach(function (r) { if (r.text) r.text = r.text.map(BEGR.text); });
+  }
   $("#ar-count-vocab").textContent = LESSONS.reduce(function (n, l) { return n + l.vocab.length; }, 0);
   $("#ar-count-q").textContent = QS.length;
   render();
