@@ -688,6 +688,7 @@ window.I18N_EN = {
  "Lek.": "Les.",
  "Vokabeln durchsuchen": "Search vocabulary",
  "Plural-Muster": "Plural pattern",
+ "Tabelle {n}": "Table {n}",
  " und ": " and ",
  "Neues Wochenquiz ist da": "The new weekly quiz is here",
  "Woche {n} von {m} ist offen: {leagues}. Du hast einen Versuch – bis Sonntag, 24 Uhr.": "Week {n} of {m} is open: {leagues}. You have one try – until Sunday, midnight (German time).",

@@ -373,23 +373,29 @@
   function satzSeen() { try { return JSON.parse(localStorage.getItem("fiqh:satzseen") || "{}") || {}; } catch (e) { return {}; } }
   function satzKey(x) { return x.qs.length ? x.qs[0]._lid : x.m.s; }
   function startSatz() {
+    var p = satzPreset(T("Ganzen Satz bestimmen"), { satz: true });
+    if (p) APP.startQuiz(p);
+  }
+  /* the next two sentences; when going on (info.round), only as long as a sentence is still open */
+  function satzPreset(label, info, before) {
     var list = satzList();
-    if (!list.length) return;
+    if (!list.length) return null;
     var seen = satzSeen(), now = Date.now();
     function when(x) { return seen[satzKey(x)] || 0; }
     function oldest(arr) { return APP.shuffle(arr.slice()).sort(function (a, b) { return when(a) - when(b); }); }
     function isOpen(x) { return x.qs.some(function (q) { return lv(q) !== 2; }); }
     function recent(x) { return now - when(x) < SATZ_PAUSE; }
     var open = list.filter(isOpen), done = list.filter(function (x) { return !isOpen(x); });
+    if (info.round && !open.length) return null;
     var pick = oldest(open.filter(function (x) { return !recent(x); }))
       .concat(oldest(done.filter(function (x) { return !recent(x); })), oldest(list.filter(recent))).slice(0, 2);
     pick.forEach(function (x) { seen[satzKey(x)] = now; });
     try { localStorage.setItem("fiqh:satzseen", JSON.stringify(seen)); } catch (e) {}
     var qs = pick.reduce(function (a, x) { return a.concat(x.qs); }, []), all = satzQs();
-    var preset = roundPreset(all, qs, false, T("Ganzen Satz bestimmen"), { satz: true }, undefined, "satz", stats(all));
+    var preset = roundPreset(all, qs, false, label, info, undefined, "satz", before || stats(all));
     var finish = preset.onFinish;
     preset.onFinish = function (p) { finish(p); if (lastRound) lastRound.models = pick.map(function (x) { return x.m; }); };
-    APP.startQuiz(preset);
+    return preset;
   }
   function lessonQs(id) { var s = SETS[id]; return s.vocab.concat(s.gram, s.irab); }
   /* what a lesson round asks – Vokabeln, Grammatik, Iʿrāb, Übersetzen can be switched on or off
@@ -572,18 +578,22 @@
       resume: { kind: "ar-round", args: { review: review, info: info, size: size, from: from, before: before } },
       onAnswer: function (q, ok) { if (ok) correct++; return L.recordId(q._lid, ok); },
       onFinish: function (p) {
-        lastRound = { label: label, info: info, answered: p.answered, correct: correct, before: before, after: stats(list), list: list, size: size, wrong: p.wrong || [] };
+        lastRound = { label: label, info: info, answered: p.answered, correct: p.correct, before: before, after: stats(list), list: list, size: size, wrong: p.wrong || [] };
         L.sync();
       },
-      /* lessons: no stop after ten questions – the next round follows until everything is learned */
-      next: info && info.lesson && !info.complete && !review ? function (p) {
+      /* no stop after ten questions (lessons, rules, Vokabeltrainer, Iʿrāb, Zahlen, ganzer Satz …): the next round
+         follows until everything is learned or „Pause“ is pressed. A review round (all learned) and
+         „Lektion komplett“ (already everything at once) end as before. */
+      next: !review && !(info && info.complete) ? function (p) {
         var after = stats(list);
         if (after.pct === 100) return null;
-        var r = info.mixed ? sortedRound(partsOn.map(function (x) { return partQs(info.lesson, x); }).filter(function (g) { return g.length; }), ROUND) : roundFor(list, size);
+        var n = (info && info.round || 1) + 1, base = label.replace(/ · Runde \d+.*$/, "").replace(/ · Round \d+.*$/, "");
+        var nextInfo = {}; Object.keys(info || {}).forEach(function (k) { nextInfo[k] = info[k]; }); nextInfo.round = n;
+        var nextLabel = base + " · " + T("Runde {n}", { n: n }) + " (" + T("{n} % gelernt", { n: after.pct }) + ")";
+        if (info && info.satz) return satzPreset(nextLabel, nextInfo, before);
+        var r = info && info.mixed ? sortedRound(partsOn.map(function (x) { return partQs(info.lesson, x); }).filter(function (g) { return g.length; }), ROUND) : roundFor(list, size);
         if (!r.qs.length || r.review) return null;
-        var n = (info.round || 1) + 1, base = label.replace(/ · Runde \d+.*$/, "").replace(/ · Round \d+.*$/, "");
-        var nextInfo = {}; Object.keys(info).forEach(function (k) { nextInfo[k] = info[k]; }); nextInfo.round = n;
-        return roundPreset(list, r.qs, false, base + " · " + T("Runde {n}", { n: n }) + " (" + T("{n} % gelernt", { n: after.pct }) + ")", nextInfo, size, from, before);
+        return roundPreset(list, r.qs, false, nextLabel, nextInfo, size, from, before);
       } : null,
       onLeave: function () {
         APP.showView("arabisch");
@@ -1178,7 +1188,7 @@
         onAnswer: function (q, ok) { if (ok) correct++; return L.recordId(q._lid, ok); },
         onFinish: function (p) {
           var s = stats(pool);
-          lastRound = { label: T("Iʿrāb-Prüfung"), info: {}, answered: p.answered, correct: correct, before: s, after: s, list: pool, wrong: p.wrong || [] };
+          lastRound = { label: T("Iʿrāb-Prüfung"), info: {}, answered: p.answered, correct: p.correct, before: s, after: s, list: pool, wrong: p.wrong || [] };
           L.sync();
         },
         onLeave: function () { APP.showView("arabisch"); render(); window.scrollTo(0, 0); }

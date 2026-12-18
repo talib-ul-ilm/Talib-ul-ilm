@@ -205,22 +205,28 @@
     if (!r.qs.length) return;
     APP.startQuiz(preset(r.qs, id, r.review, stats(list)));
   }
-  function preset(qs, id, review, before) {
+  function preset(qs, id, review, before, round) {
     var correct = 0, label = labelOf(id);
     return {
       learn: true,
       questions: qs,
-      label: review ? label + " " + T("(Wiederholung)") : label,
-      resume: { kind: "tj-round", args: { id: id || null, review: review, before: before } },
+      label: review ? label + " " + T("(Wiederholung)") : round > 1 ? label + " · " + T("Runde {n}", { n: round }) + " (" + T("{n} % gelernt", { n: stats(listOf(id)).pct }) + ")" : label,
+      /* no stop after ten questions: the next round follows until everything is learned or „Pause“ is pressed */
+      next: review ? null : function () {
+        var r = roundFor(listOf(id));
+        if (!r.qs.length || r.review) return null;
+        return preset(r.qs, id, false, before, (round || 1) + 1);
+      },
+      resume: { kind: "tj-round", args: { id: id || null, review: review, before: before, round: round } },
       onAnswer: function (q, ok) { if (ok) correct++; return L.recordId(q._lid, ok); },
       onFinish: function (p) {
-        lastRound = { id: id, label: label, answered: p.answered, correct: correct, before: before, after: stats(listOf(id)) };
+        lastRound = { id: id, label: label, answered: p.answered, correct: p.correct, before: before, after: stats(listOf(id)) };
         L.sync();
       },
       onLeave: function () { APP.showView("tajwid"); render(); window.scrollTo(0, 0); }
     };
   }
-  APP.onResume("tj-round", function (a, qs) { return preset(qs, a.id, a.review, a.before); });
+  APP.onResume("tj-round", function (a, qs) { return preset(qs, a.id, a.review, a.before, a.round); });
 
   /* ---------- state ---------- */
   var state = { chapter: null, part: null, mode: "lernen" };
