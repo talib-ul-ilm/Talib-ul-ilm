@@ -156,7 +156,10 @@
     /* extra understanding questions (arabisch/grammatik-plus.js); flagged plus so the Arabisch-Liga keeps its fixed set */
     /* g.k (grammatik-ueben*.js): the exercise sentence – part of the id, as many share the same question text */
     ((window.MADINA_PLUS || {})[l.id] || []).forEach(function (g) {
-      add(s.gram, base("ar-g-" + hash(pre + g.q + "|" + g.a[0] + (g.k ? "|" + g.k : "")), { q: strip(g.q), ar: g.ar, a: g.a, e: strip(g.e), why: whyList(g.w), plus: true, _fix: g.r }));
+      /* „Setze ein“ without its own hint: the German meaning from arabisch/luecken.js (shown from the end of the setup on,
+         so id and rule assignment keep g.q) */
+      var hint = /Was gehört in die Lücke/.test(g.q) && (window.MADINA_LUECKEN || {})[g.ar + "|" + g.a[0]];
+      add(s.gram, base("ar-g-" + hash(pre + g.q + "|" + g.a[0] + (g.k ? "|" + g.k : "")), { q: strip(g.q), _hint: hint || undefined, ar: g.ar, a: g.a, e: strip(g.e), why: whyList(g.w), plus: true, _fix: g.r }));
     });
     l.irab.forEach(function (it, i) {
       add(s.irab, base("ar-i-" + hash(pre + it.s + "|" + it.w), { q: T("Iʿrāb des markierten Wortes:"), ar: it.s, arMark: it.w, a: window.IRAB_OPTIONS ? window.IRAB_OPTIONS(it.a, pre + it.s + "|" + it.w) : it.a, e: strip(it.e), why: whyList(why.i && why.i[i]) }));
@@ -1234,6 +1237,7 @@
   /* Arabic technical terms instead of German grammar words (arabisch/begriffe.js): „im Genitiv“ → مَجْرُور,
      „Khabar“ → خَبَر … Only now, after all ids and rule assignments, so progress and rules stay as they were.
      Vocabulary and translation questions keep their German meanings. */
+  QS.forEach(function (q) { if (q._hint) q.q = "Setze ein – „" + q._hint + "“:"; });
   var BEGR = window.MADINA_BEGRIFFE;
   function begriffe(q) {
     if (!BEGR || q.area === "uebersetzen" || /^ar-[vdu]-/.test(q._lid)) return;

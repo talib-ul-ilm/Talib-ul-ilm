@@ -1057,7 +1057,7 @@ R("b2-21", 2, [
 ]);
 R("b2-21", 3, [
   E("____ يَرْجِعْ أَبِي بَعْدُ. (noch nicht)", ["لَمَّا", "لَمْ", "لَنْ", "لَا"], "„noch nicht“ = لَمَّا.", ["„nicht“.", "Futur.", "Verbot."]),
-  E("أَخَرَجَ الطُّلَّابُ؟ – ____.", ["لَمَّا", "لَمْ", "لَنْ", "مَا"], "Allein: لَمَّا „noch nicht“.", ["لَمْ braucht ein Verb.", "لَنْ braucht ein Verb.", "مَا braucht ein Verb."]),
+  E("أَخَرَجَ الطُّلَّابُ؟ – ____.", ["لَمَّا", "لَمْ", "لَنْ", "مَا"], "Nur لَمَّا („noch nicht“) kann ohne Verb allein stehen: أَخَرَجَ الطُّلَّابُ؟ – لَمَّا. „Noch nicht.“", ["لَمْ braucht ein Verb.", "لَنْ braucht ein Verb.", "مَا braucht ein Verb."]),
   U("Statt „nicht“: „noch nicht“", "لَمْ أَشْرَبِ الشَّايَ.", ["لَمَّا أَشْرَبِ الشَّايَ.", "لَمَّا أَشْرَبُ الشَّايَ.", "لَنْ أَشْرَبَ الشَّايَ.", "لَمَّا شَرِبْتُ الشَّايَ."], "لَمَّا + Jussiv.", ["Jussiv.", "Futur.", "Hier لَمَّا mit Jussiv."]),
   F("Was heißt لَمَّا يَدْخُلِ الْإِيمَانُ فِي قُلُوبِكُمْ?", "", ["Der Glaube ist noch nicht in eure Herzen eingetreten.", "Der Glaube trat nie ein.", "Als der Glaube eintrat …", "Der Glaube wird nicht eintreten."], "لَمَّا = noch nicht.", ["Nicht „nie“.", "Das wäre لَمَّا + Perfekt.", "Futur wäre لَنْ."])
 ]);
