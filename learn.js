@@ -120,28 +120,34 @@
   var lastRound = null;
   function start(kind, topicId) {
     var list, label, t = topicId && APP.TOPIC_BY_ID[topicId];
-    if (kind === "topic") { list = byTopic[topicId] || []; label = T("Lernen") + " · " + t.title; }
-    else if (kind === "mistakes") {
-      list = allQuestions().filter(function (q) { var l = level(q); return l === -1 || l === 1; });
-      label = T("Fehler wiederholen");
-    } else return;
+    if (kind !== "topic" && kind !== "mistakes") return;
+    list = listOf(kind, topicId);
     var r = roundFor(list);
     if (!r.qs.length) return;
     APP.startQuiz(roundPreset(kind, topicId, r.qs, r.review, kind === "topic" ? topicStats(topicId) : stats(allQuestions())));
   }
-  function roundPreset(kind, topicId, qs, review, before) {
+  function listOf(kind, topicId) {
+    return kind === "topic" ? byTopic[topicId] || [] : allQuestions().filter(function (q) { var l = level(q); return l === -1 || l === 1; });
+  }
+  function roundPreset(kind, topicId, qs, review, before, round) {
     var t = topicId && APP.TOPIC_BY_ID[topicId];
     var label = kind === "topic" ? T("Lernen") + " · " + (t ? t.title : "") : T("Fehler wiederholen");
     var correct = 0;
     return {
       learn: true,
       questions: qs,
-      label: review ? label + " " + T("(Wiederholung)") : label,
-      resume: { kind: "learn", args: { kind: kind, topicId: topicId, review: review, before: before } },
+      label: review ? label + " " + T("(Wiederholung)") : round > 1 ? label + " · " + T("Runde {n}", { n: round }) + " (" + T("{n} % gelernt", { n: (kind === "topic" ? topicStats(topicId) : stats(allQuestions())).pct }) + ")" : label,
+      /* no stop after ten questions: the next round follows until the topic is learned (or no mistakes are left) or „Pause“ is pressed */
+      next: review ? null : function () {
+        var r = roundFor(listOf(kind, topicId));
+        if (!r.qs.length || r.review) return null;
+        return roundPreset(kind, topicId, r.qs, false, before, (round || 1) + 1);
+      },
+      resume: { kind: "learn", args: { kind: kind, topicId: topicId, review: review, before: before, round: round } },
       onAnswer: function (q, ok) { if (ok) correct++; return record(q, ok); },
       onFinish: function (p) {
         var after = kind === "topic" ? topicStats(topicId) : stats(allQuestions());
-        lastRound = { kind: kind, topicId: topicId, answered: p.answered, correct: correct, before: before, after: after, wrong: p.wrong || [] };
+        lastRound = { kind: kind, topicId: topicId, answered: p.answered, correct: p.correct, before: before, after: after, wrong: p.wrong || [] };
         pushCloud();
       },
       onLeave: function () {
@@ -152,7 +158,7 @@
       }
     };
   }
-  APP.onResume("learn", function (a, qs) { return roundPreset(a.kind, a.topicId, qs, a.review, a.before); });
+  APP.onResume("learn", function (a, qs) { return roundPreset(a.kind, a.topicId, qs, a.review, a.before, a.round); });
   function nextTopic() {
     var ids = [];
     APP.GROUPS.forEach(function (g) { g.topics.forEach(function (t) { ids.push(t.id); }); });

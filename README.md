@@ -139,7 +139,15 @@ Im Iʿrāb-Bereich gibt es „Ganzen Satz bestimmen“: die Mustersätze der Lek
 
 **Erst die Regel, dann die Übung (Buch 1 und 2)**: arabic.js ordnet jede Grammatikfrage einer Lektion der Regel (dem Punkt aus `l.grammar`) zu, die sie übt – über die gemeinsamen arabischen und deutschen Wörter, seltene Wörter zählen mehr (`q._rule`; die Grammatik einer Lektion ist danach nach Regeln sortiert). Lektionsrunden mischen nicht: `sortedRound` nimmt erst die offenen Vokabeln, dann die Grammatik Regel für Regel, dann Iʿrāb (Reihenfolge von „In den Lektionen üben“). Berührt eine Runde eine Regel, kommen alle ihre offenen Übungen hintereinander (`roundPreset`, `ruleOrder`). Vor der ersten Übung einer Regel, deren Erklärung man noch nicht gelesen hat (`fiqh:rulesseen`, gesetzt mit „Verstanden“ über `preset.introDone`), zeigt das Quiz allein eine Karte „Neue Regel“ mit der Erklärung (`preset.intro`, `#q-intro` in app.js); erst nach „Verstanden“ kommen die Aufgaben, ohne Regel darüber. Jede Regel wird so nur einmal erklärt – bei „Diese Regel üben“ (`startRule`) immer am Anfang. Das alles gilt nur in den Lektionen (`info.lesson`); Quiz, Trainer und Fehlerordner bleiben gemischt und ohne Regelkarten.
 
-**Lektionen ohne Unterbrechung**: Lernrunden einer Lektion (in Runden, nach Teil, nach Regel) enden nicht mehr nach 10 Fragen. `roundPreset` gibt `next()` mit; app.js startet nach der letzten Frage gleich die nächste Runde („Runde 2 (x % gelernt)“), bis die Lektion zu 100 % gelernt ist oder man „Pause“ drückt. Dann erscheint die Zusammenfassung ab Beginn.
+**Lernen ohne Unterbrechung**: Lernrunden enden nicht nach 10 Fragen. Der Preset gibt `next()` mit, und app.js startet nach der letzten Frage gleich die nächste Runde („Runde 2 (x % gelernt)“). Das geht weiter, bis alles gelernt ist oder man „Pause“ drückt. Das gilt überall:
+- Arabisch: Lektion, Teil, Regel, Vokabeltrainer, Iʿrāb-Training, Zahlen, „Ganzen Satz bestimmen“ (je zwei neue Sätze, solange einer offen ist)
+- Fiqh-Lernen und „Fehler wiederholen“ (`learn.js`)
+- Taǧwīd (`tajwid.js`)
+- Fehlerordner in Runden (`mistakes.js`): weiter, solange eine Frage offen ist
+- „Gezielt üben“ im Lernstand (`progress.js`): weiter, bis der Bereich gelernt ist
+- Ṣarf-Tabellen (`sarf.js`, `more`): nach je 3 Tabellen kommen die nächsten
+
+Nur Wiederholungsrunden (alles schon gelernt), „Lektion komplett durcharbeiten“ und die Iʿrāb-Prüfung enden wie bisher. Was die vorigen Runden beantwortet haben, gibt app.js als `preset.carry` weiter; `progressOf` zählt es mit. Die Zusammenfassung nach „Pause“ zählt Fragen, Richtige und Fehler also ab Beginn.
 
 **Grammatik üben – Einsetzen und Umformen** (`arabisch/grammatik-ueben1.js`, `arabisch/grammatik-ueben2.js`): Zu jeder Lektion beider Bücher kommen rund 16 Aufgaben zur Regel der Lektion hinzu, insgesamt 872. Die Grammatik wächst damit von 920 auf 1789 Aufgaben, das sind 24–38 pro Lektion.
 - **Einsetzen** (`E`): ein Satz mit Lücke, z. B. „Setze ein – „Woher bist du?““ → أَنْتِ/أَنْتَ/هِيَ/أَنَا.

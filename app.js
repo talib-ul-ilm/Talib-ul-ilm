@@ -1085,10 +1085,13 @@
     else renderSetup();
   });
 
+  /* preset.carry: what the rounds before answered when a learn round went on by itself (preset.next) –
+     so the summary after „Pause“ counts from the start */
   function progressOf(g, done) {
+    var c = g.preset && g.preset.carry || { answered: 0, correct: 0, wrong: [] };
     return {
-      score: g.score, correct: g.correct, answered: g.answers.length, total: g.qs.length, done: !!done,
-      wrong: g.answers.filter(function (a) { return !a.ok; }).map(function (a) { return a.item.src; })
+      score: g.score, correct: c.correct + g.correct, answered: c.answered + g.answers.length, total: g.qs.length, done: !!done,
+      wrong: c.wrong.concat(g.answers.filter(function (a) { return !a.ok; }).map(function (a) { return a.item.src; }))
     };
   }
   function progress(done) { return progressOf(game, done); }
@@ -1115,7 +1118,7 @@
       g.preset.onFinish(progressOf(g, true));
       /* a lesson goes on with its next round straight away – until it is learned or „Pause“ is pressed */
       var nxt = g.preset.next ? g.preset.next(progressOf(g, true)) : null;
-      if (nxt) { startQuiz(nxt); return; }
+      if (nxt) { var pr = progressOf(g, true); nxt.carry = { answered: pr.answered, correct: pr.correct, wrong: pr.wrong }; startQuiz(nxt); return; }
       g.preset.onLeave();
       return;
     }

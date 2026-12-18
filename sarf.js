@@ -210,7 +210,7 @@
     var st = { slots: right.map(function () { return null; }), pool: seededShuffle(right.concat(extra)).map(function (x, k) { return { k: k, x: x, used: false }; }), sel: 0, checked: false };
     run.st = st;
     $("#sarf-head").innerHTML =
-      '<p class="eyebrow">' + esc(run.opts.label || "Sarf") + (run.tables.length > 1 ? " · " + T("Tabelle {n} von {m}", { n: run.i + 1, m: run.tables.length }) : "") + "</p>" +
+      '<p class="eyebrow">' + esc(run.opts.label || "Sarf") + (run.opts.more ? " · " + T("Tabelle {n}", { n: run.i + 1 }) : run.tables.length > 1 ? " · " + T("Tabelle {n} von {m}", { n: run.i + 1, m: run.tables.length }) : "") + "</p>" +
       '<h2><span lang="ar" dir="rtl" class="sarf-verb">' + esc(v.past) + " " + esc(v.pres) + "</span> <small>" + esc(T(v.de)) + "</small></h2>" +
       '<p class="sarf-form"><b>' + esc(T(f.de)) + '</b> · <span lang="ar" dir="rtl">' + esc(f.ar) + "</span> · Bāb " + v.bab.n + ' <span lang="ar" dir="rtl">(' + esc(v.bab.w) + ")</span></p>" +
       '<p class="sarf-help">' + T("Tippe die Formen in der richtigen Reihenfolge an. Ein Feld antippen, um es zu leeren oder auszuwählen.") + (extra.length ? " " + T("Achtung: {n} Formen passen nicht in diese Tabelle.", { n: extra.length }) : "") + "</p>";
@@ -236,7 +236,7 @@
       $("#sarf-result").className = "feedback " + (ok === right.length ? "good" : "bad");
       $("#sarf-result").innerHTML = "<p><b>" + (ok === right.length ? T("Fehlerfrei!") : T("{n} von {m} richtig", { n: ok, m: right.length })) + "</b>" +
         (st.note ? " · " + esc(st.note) : "") + "</p>";
-      go.textContent = run.i + 1 < run.tables.length ? T("Nächste Tabelle") : T("Fertig");
+      go.textContent = run.i + 1 < run.tables.length || run.opts.more && run.opts.more().length ? T("Nächste Tabelle") : T("Fertig");
       go.disabled = false;
     } else {
       $("#sarf-result").hidden = true;
@@ -274,6 +274,7 @@
       draw();
       return;
     }
+    if (run.i + 1 >= run.tables.length && run.opts.more) run.tables = run.tables.concat(run.opts.more());
     if (run.i + 1 < run.tables.length) { run.i++; board(); window.scrollTo(0, 0); return; }
     finish(true);
   });
@@ -300,11 +301,13 @@
   function focusedBy(x) { return TABLES.filter(function (t) { return x[2](t.f); }); }
   function focusOf() { for (var i = 0; i < FOCUS.length; i++) if (FOCUS[i][0] === state.focus) return FOCUS[i]; return FOCUS[0]; }
   function focused(list) { var f = focusOf()[2]; return (list || TABLES).filter(function (t) { return f(t.f); }); }
-  function learnTables(list, label) {
+  /* more: no stop after three tables – the next ones follow until the chosen forms are learned or one stops */
+  function learnTables(list, label, more) {
     if (!list.length) return;
     var scope = focused(), before = stats(scope);
     play({
       tables: list, label: label, tab: "start",
+      more: more ? function () { return nextTables(scope, 3); } : null,
       onTable: function (res) { saveLast(res.table.id, res.correct, res.total); return L.recordId(res.table.id, res.correct === res.total); },
       onFinish: function (results) {
         if (!results.length) return;
@@ -415,7 +418,7 @@
     var back = $("[data-sarf-back]", body);
     if (back) back.addEventListener("click", function () { state.verb = null; rerender(); });
     $all("[data-sarf-next]", body).forEach(function (b) {
-      b.addEventListener("click", function () { state.last = null; learnTables(nextTables(focused(), 3), state.focus === "all" ? "Sarf" : "Sarf · " + T(focusOf()[1])); });
+      b.addEventListener("click", function () { state.last = null; learnTables(nextTables(focused(), 3), state.focus === "all" ? "Sarf" : "Sarf · " + T(focusOf()[1]), true); });
     });
     $all("[data-sarf-focus]", body).forEach(function (b) {
       b.addEventListener("click", function () {

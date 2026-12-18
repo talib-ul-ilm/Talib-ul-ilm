@@ -128,14 +128,20 @@
     if (!qs.length) return;
     APP.startQuiz(practisePreset(a, key, APP.shuffle(qs), measure(a.ids)));
   }
-  function practisePreset(a, key, qs, before) {
+  function practisePreset(a, key, qs, before, round) {
     var correct = 0;
     return {
-      learn: true, questions: qs, label: T("Gezielt üben") + " · " + a.name,
+      learn: true, questions: qs, label: T("Gezielt üben") + " · " + a.name + (round > 1 ? " · " + T("Runde {n}", { n: round }) : ""),
+      /* no stop after ten questions: the next round follows until the whole area is learned or „Pause“ is pressed */
+      next: function () {
+        if (a.qs.every(function (q) { return L.levelOf(q._lid) === 2; })) return null;
+        var next = focusList(a);
+        return next.length ? practisePreset(a, key, APP.shuffle(next), before, (round || 1) + 1) : null;
+      },
       resume: { kind: "progress", args: { subject: subject, key: key, before: before } },
       onAnswer: function (q, ok) { if (ok) correct++; return L.recordId(q._lid, ok); },
       onFinish: function (p) {
-        lastRound = { name: a.name, key: key, answered: p.answered, correct: correct, before: before, after: measure(a.ids) };
+        lastRound = { name: a.name, key: key, answered: p.answered, correct: p.correct, before: before, after: measure(a.ids) };
         L.sync();
       },
       onLeave: function () { APP.showView("lernstand"); window.scrollTo(0, 0); }

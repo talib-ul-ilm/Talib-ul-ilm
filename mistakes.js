@@ -71,18 +71,28 @@
     var qs = APP.shuffle(wrong).concat(APP.shuffle(almost), APP.shuffle(rest));
     if (size) qs = qs.slice(0, size);
     if (!qs.length) return;
-    APP.startQuiz(practicePreset(APP.shuffle(qs), label, back, count()));
+    APP.startQuiz(practicePreset(APP.shuffle(qs), label, back, count(), size ? { list: list, size: size, round: 1 } : null));
   }
-  function practicePreset(qs, label, back, before) {
+  /* go: rounds of size questions from list (Fehlerordner, Taǧwīd-Fehler) – no stop after ten questions,
+     the next round follows while a question of the list is still open, or until „Pause“ */
+  function practicePreset(qs, label, back, before, go) {
     var correct = 0;
     return {
       learn: true,
       questions: qs,
-      label: label,
+      label: go && go.round > 1 ? label + " · " + T("Runde {n}", { n: go.round }) : label,
+      next: go ? function () {
+        var open = go.list.filter(function (q) { return q && q._lid && isOpen(q); }), seen = {};
+        open = open.filter(function (q) { if (seen[q._lid]) return false; seen[q._lid] = 1; return true; });
+        if (!open.length) return null;
+        var w = open.filter(function (q) { return lv(q) === -1; }), a = open.filter(function (q) { return lv(q) === 1; });
+        var next = APP.shuffle(w).concat(APP.shuffle(a)).slice(0, go.size);
+        return practicePreset(APP.shuffle(next), label, back, before, { list: go.list, size: go.size, round: go.round + 1 });
+      } : null,
       resume: { kind: "mistakes", args: { label: label, back: back, before: before } },
       onAnswer: function (q, ok) { if (ok) correct++; return L.recordId(q._lid, ok); },
       onFinish: function (p) {
-        last = { label: label, answered: p.answered, correct: correct, before: before, after: count(), back: back, wrong: p.wrong || [] };
+        last = { label: label, answered: p.answered, correct: p.correct, before: before, after: count(), back: back, wrong: p.wrong || [] };
         L.sync();
       },
       onLeave: function () { APP.showView("fehler"); window.scrollTo(0, 0); }
