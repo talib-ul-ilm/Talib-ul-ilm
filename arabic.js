@@ -1041,7 +1041,7 @@
         var wrongDe = pick(1, w[1]), wrongAr = pick(0, w[0]);
         var tt = T("Dschuz ʿAmma") + " · " + T("Sure {n}", { n: s.n }) + " · " + s.ar;
         var src = T("Sure {n} ({s}), Vers {v}", { n: s.n, s: s.ar, v: w[2] });
-        var e = w[0] + " = " + w[1] + " – " + src;
+        var e = w[0] + " = " + w[1] + " – " + src + (w[3] ? ". " + w[3].charAt(0).toUpperCase() + w[3].slice(1) : "");   // w[3]: the verse context (e.g. after إِذَا)
         function where(x) { return " (" + x.s.n + ":" + x.w[2] + ")"; }
         var qv = { t: "arabisch", area: "juz", tt: tt, srcText: src, c: 0, sura: s.n, _lid: "ar-jv-" + hash(key),
           q: T("Was bedeutet dieses Wort?"), ar: w[0], a: [w[1]].concat(wrongDe), e: e,
@@ -1064,7 +1064,7 @@
   function juzTable(list, withSura) {
     return '<div class="ar-table-wrap"><table class="ar-table ar-vocab"><thead><tr><th>' + T("Arabisch") + "</th><th>" + T("Bedeutung") + "</th><th>" + (withSura ? T("Sure") : T("Vers")) + "</th></tr></thead><tbody>" +
       list.map(function (r) {
-        return "<tr><td>" + ar(r.w[0], "ar-word") + "</td><td>" + esc(r.w[1]) + '</td><td class="ar-lek">' + (withSura ? r.s.n + ":" : "") + r.w[2] + "</td></tr>";
+        return "<tr><td>" + ar(r.w[0], "ar-word") + "</td><td>" + esc(r.w[1]) + (r.w[3] ? '<small class="ar-juz-note">' + rich(r.w[3]) + "</small>" : "") + '</td><td class="ar-lek">' + (withSura ? r.s.n + ":" : "") + r.w[2] + "</td></tr>";
       }).join("") + "</tbody></table></div>";
   }
   function juzPane() {
