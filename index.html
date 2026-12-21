@@ -1153,6 +1153,15 @@ bdi[lang="ar"], .ar-in { display: inline-block; max-width: 100%; vertical-align:
 .ar-lek { color: var(--muted); font-variant-numeric: lining-nums tabular-nums; }
 .ar-vocab-head { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
 .ar-vocab-head .search { flex: 1 1 240px; }
+.ar-voc-seg { justify-self: start; } .ar-voc-seg span[lang="ar"] { font-family: var(--arabic, inherit); font-weight: 400; }
+@media (max-width: 560px) { .ar-voc-seg { display: flex; width: 100%; } .ar-voc-seg button { flex: 1; padding: 9px 6px; font-size: .85rem; } }
+.ar-juz { border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); }
+.ar-juz summary { cursor: pointer; padding: 12px 14px; display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; }
+.ar-juz summary small { color: var(--muted); margin-left: auto; }
+.ar-juz-n { font-variant-numeric: tabular-nums; color: var(--muted); font-weight: 700; min-width: 2.2em; }
+.ar-juz-ar { font-size: 1.3rem; }
+.ar-juz-de { font-weight: 600; }
+.ar-juz .ar-table-wrap { margin: 0 10px 12px; }
 .ar-wazn-sel { display: flex; align-items: center; gap: 8px; flex: 1 1 220px; min-width: 0; max-width: 100%; } .ar-wazn-sel span { font-size: .85rem; color: var(--muted); white-space: nowrap; }
 .ar-wazn-sel select { flex: 1; min-width: 0; width: 100%; text-overflow: ellipsis; border: 1px solid var(--line); background: var(--surface-2); color: var(--ink); border-radius: var(--radius); padding: 9px 10px; font: inherit; }
 .ar-wazn { display: block; color: var(--muted); font-size: .85em; margin-top: 2px; }
@@ -2339,6 +2348,7 @@ bdi[lang="ar"], .ar-in { display: inline-block; max-width: 100%; vertical-align:
 <script src="arabisch/plurale.js"></script>
 <script src="arabisch/begriffe.js"></script>
 <script src="arabisch/luecken.js"></script>
+<script src="quran/juz-amma.js"></script>
 <script src="irabgen.js"></script>
 <script src="sarf.js"></script>
 <script src="arabic.js"></script>
