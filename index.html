@@ -1054,7 +1054,8 @@ bdi[lang="ar"], .ar-in { display: inline-block; max-width: 100%; vertical-align:
 .arabic { display: grid; gap: 18px; }
 .ar-tabs { display: flex; gap: 4px; padding: 4px; border-radius: 14px; background: var(--surface-2); border: 1px solid var(--line); scroll-margin-top: 90px; }
 .ar-tab { flex: 1; padding: 9px 10px; border-radius: 10px; border: 0; background: none; font: 600 .95rem/1.2 var(--body); color: var(--muted); cursor: pointer; }
-.ar-books { display: flex; gap: 8px; margin-bottom: 10px; }
+.ar-books { display: flex; gap: 8px; margin: 10px 0 12px; }
+@media (max-width: 560px) { .ar-book { padding: 10px 6px; font-size: .9rem; } .ar-book-long { display: none; } }
 .ar-book { flex: 1; padding: 10px 12px; border-radius: 12px; border: 1px solid var(--line); background: var(--surface); font: 600 .95rem/1.2 var(--body); color: var(--muted); cursor: pointer; }
 .ar-book[aria-pressed="true"] { border-color: var(--primary); color: var(--primary); box-shadow: 0 0 0 1px var(--primary) inset; }
 .ar-lock { text-align: center; }
@@ -1154,8 +1155,6 @@ bdi[lang="ar"], .ar-in { display: inline-block; max-width: 100%; vertical-align:
 .ar-lek { color: var(--muted); font-variant-numeric: lining-nums tabular-nums; }
 .ar-vocab-head { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
 .ar-vocab-head .search { flex: 1 1 240px; }
-.ar-voc-seg { justify-self: start; } .ar-voc-seg span[lang="ar"] { font-family: var(--arabic, inherit); font-weight: 400; }
-@media (max-width: 560px) { .ar-voc-seg { display: flex; width: 100%; } .ar-voc-seg button { flex: 1; padding: 9px 6px; font-size: .85rem; } }
 .ar-juz { border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); }
 .ar-juz summary { cursor: pointer; padding: 12px 14px; display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; }
 .ar-juz summary small { color: var(--muted); margin-left: auto; }
@@ -1687,7 +1686,6 @@ bdi[lang="ar"], .ar-in { display: inline-block; max-width: 100%; vertical-align:
           <div id="ar-focus"></div>
         </div>
       </div>
-      <div class="ar-books" id="ar-books" role="group" aria-label="Buch" hidden></div>
       <div class="ar-tabs" id="ar-tabs" role="tablist" aria-label="Arabisch-Bereich">
         <button type="button" class="ar-tab" role="tab" data-ar-tab="lektionen" aria-selected="true">Lektionen</button>
         <button type="button" class="ar-tab" role="tab" data-ar-tab="vokabeln" aria-selected="false">Vokabeln</button>
@@ -1695,6 +1693,7 @@ bdi[lang="ar"], .ar-in { display: inline-block; max-width: 100%; vertical-align:
         <button type="button" class="ar-tab" role="tab" data-ar-tab="sarf" aria-selected="false">Sarf</button>
         <button type="button" class="ar-tab" role="tab" data-ar-tab="nachschlagen" aria-selected="false" aria-label="Nachschlagen"><span class="ar-tab-ico" aria-hidden="true">🔎</span> <span class="ar-tab-long">Nachschlagen</span></button>
       </div>
+      <div class="ar-books" id="ar-books" role="group" aria-label="Buch" hidden></div>
       <div id="ar-body" aria-live="polite"></div>
       <div class="learn-foot">
         <p>Der Arabisch-Fortschritt wird mit deinem Lernstand gespeichert – auf diesem Gerät und, wenn du angemeldet bist, in deinem Konto.</p>

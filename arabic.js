@@ -721,7 +721,7 @@
     var body = $("#ar-body");
     if (state.tab === "sarf" && S) { body.innerHTML = S.pane(); S.wire(body, render); return; }
     if (state.tab === "nachschlagen" && window.FIQH_LOOKUP) { body.innerHTML = window.FIQH_LOOKUP.pane(); window.FIQH_LOOKUP.wire(body); return; }
-    if (lock) { body.innerHTML = lockPane(); wire(body); return; }
+    if (lock && !juzOn()) { body.innerHTML = lockPane(); wire(body); return; }
     if (state.tab === "vokabeln") body.innerHTML = vocabPane();
     else if (state.tab === "irab") body.innerHTML = irabPane();
     else if (state.tr && state.tr.id === state.lesson) body.innerHTML = trRunPane(BY_ID[state.lesson]);
@@ -1006,12 +1006,6 @@
   }
   /* Vokabeln: Madina-Buch or Dschuz ʿAmma (quran/juz-amma.js) */
   var JUZ = window.JUZ_AMMA || null;
-  function vocSwitch() {
-    if (!JUZ) return "";
-    return '<div class="segmented ar-voc-seg" role="group" aria-label="' + T("Vokabeln aus") + '">' +
-      '<button type="button" data-ar-voc="madina" aria-pressed="' + (state.voc !== "juz") + '">' + T("Madina-Buch") + "</button>" +
-      '<button type="button" data-ar-voc="juz" aria-pressed="' + (state.voc === "juz") + '">' + T("Dschuz ʿAmma") + ' <span lang="ar" dir="rtl">جُزْءُ عَمَّ</span></button></div>';
-  }
   /* Vokabeltrainer Dschuz ʿAmma: per word „Was bedeutet …?“ (ar-jv-…) and „Wie heißt … auf Arabisch?“ (ar-jd-…).
      Wrong answers come from the same sura first, then from the neighbouring ones; words with the same
      stem or the same meaning are never offered as wrong answers. The whole Dschuz runs from sura 114 back
@@ -1071,7 +1065,7 @@
     var all = [];
     JUZ.forEach(function (s) { s.vocab.forEach(function (w) { all.push({ s: s, w: w }); }); });
     var f = fold(state.filter.trim());
-    var head = vocSwitch() + '<div class="ar-vocab-head"><form class="search" role="search" data-ar-search><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>' +
+    var head = '<div class="ar-vocab-head"><form class="search" role="search" data-ar-search><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>' +
       '<input id="ar-filter" type="search" dir="auto" autocomplete="off" aria-label="' + T("Vokabeln durchsuchen") + '" placeholder="' + T("Suchen: Morgen, فجر, 89 …") + '" value="' + esc(state.filter) + '"></form></div>';
     if (f) {
       var hit = all.filter(function (r) { return fold(r.w[0] + " " + r.w[1] + " " + r.s.ar + " " + r.s.de).indexOf(f) !== -1 || String(r.s.n) === f; });
@@ -1082,7 +1076,7 @@
       "<p>" + T("Bedeutung und Arabisch im Wechsel, von an-Nās (114) zurück bis an-Nabaʾ (78). Jede Sure kannst du auch einzeln üben.") + "</p>" + bar(js) + "</div>" +
       '<button type="button" class="btn btn-primary" data-ar-juz-train="0">' + T("Vokabeltrainer") + " · " + js.pct + " %</button></div>";
     return '<div class="ar-vocab-pane">' + head +
-      '<p class="ar-count">' + T("{n} Vokabeln aus den {m} Suren von Dschuz ʿAmma (78–114), in der Reihenfolge der Verse. Die Bedeutung richtet sich nach dem Zusammenhang im Vers.", { n: all.length, m: JUZ.length }) + "</p>" +
+      '<p class="ar-count">' + T("{n} Vokabeln aus den {m} Suren von Dschuz ʿAmma (78–114), in der Reihenfolge der Verse. Die Bedeutung ist die des Wortes selbst; wo der Vers es anders wiedergibt (z. B. nach إِذَا), steht der Zusammenhang darunter.", { n: all.length, m: JUZ.length }) + "</p>" +
       JUZ.map(function (s) {
         return '<details class="ar-juz"><summary><span class="ar-juz-n">' + s.n + '</span> <span class="ar-juz-ar" lang="ar" dir="rtl">' + esc(s.ar) + "</span> " +
           '<span class="ar-juz-de">' + esc(T(s.de)) + "</span> <small>" + T("{n} Wörter", { n: s.vocab.length }) + " · " + stats(JUZ_BY[s.n]).pct + " %</small></summary>" +
@@ -1115,7 +1109,7 @@
           (k === "x" ? "" : " – " + esc(groups[k].ex.join("، "))) + " (" + groups[k].n + ")</option>";
       }).join("") + "</select></label>";
     var vs = stats(bookQs().filter(function (q) { return /^ar-[vdp]-/.test(q._lid); }));
-    return '<div class="ar-vocab-pane">' + vocSwitch() + '<div class="ar-vocab-head">' +
+    return '<div class="ar-vocab-pane"><div class="ar-vocab-head">' +
       '<form class="search" role="search" data-ar-search><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>' +
       '<input id="ar-filter" type="search" dir="auto" autocomplete="off" aria-label="' + T("Vokabeln durchsuchen") + '" placeholder="' + T("Suchen: Haus, بيت …") + '" value="' + esc(state.filter) + '"></form>' +
       sel + '<button type="button" class="btn btn-primary" data-ar-vocab-train>Vokabeltrainer · ' + vs.pct + " %</button></div>" +
@@ -1174,15 +1168,18 @@
   }
 
   /* book switch above the tabs */
+  /* the books under the chosen area (tab): Lektionen and Iʿrāb – Madina 1 | 2; Vokabeln – also Dschuz ʿAmma;
+     Sarf and Nachschlagen belong to no book */
+  function juzOn() { return !!JUZ && state.tab === "vokabeln" && state.voc === "juz"; }
   function renderBooks() {
     var box = $("#ar-books");
-    box.hidden = !BOOKS[2].length;
-    var open = book2Open();
+    box.hidden = !BOOKS[2].length || state.tab === "sarf" || state.tab === "nachschlagen";
+    var open = book2Open(), juz = juzOn();
     box.innerHTML = [1, 2].map(function (b) {
       var lockIcon = b === 2 && !open ? ' <span aria-hidden="true">🔒</span>' : "";
-      return '<button type="button" class="ar-book" data-ar-book="' + b + '" aria-pressed="' + (state.book === b) + '">' +
-        T("Madina-Buch {n}", { n: b }) + lockIcon + "</button>";
-    }).join("");
+      return '<button type="button" class="ar-book" data-ar-book="' + b + '" aria-pressed="' + (!juz && state.book === b) + '">' +
+        '<span class="ar-book-long">Madina-</span>' + T("Buch {n}", { n: b }) + lockIcon + "</button>";
+    }).join("") + (JUZ && state.tab === "vokabeln" ? '<button type="button" class="ar-book" data-ar-juz aria-pressed="' + juz + '">' + T("Dschuz ʿAmma") + "</button>" : "");
   }
   /* book 2 is locked: show what is still missing */
   function lockPane() {
@@ -1245,9 +1242,6 @@
     }
     $all("[data-ar-juz-train]", body).forEach(function (b) {
       b.addEventListener("click", function () { startJuz(+b.getAttribute("data-ar-juz-train")); });
-    });
-    $all("[data-ar-voc]", body).forEach(function (b) {
-      b.addEventListener("click", function () { state.voc = b.getAttribute("data-ar-voc"); state.filter = ""; render(); });
     });
     var wz = $("#ar-wazn", body);
     if (wz) wz.addEventListener("change", function () { state.wazn = wz.value; render(); var n = $("#ar-wazn"); if (n) n.focus(); });
@@ -1324,11 +1318,14 @@
   L.onChange(function () { genSync(); if (!$("#view-arabic").hidden) render(); });
   $("#ar-count-lessons").textContent = LESSONS.length;
   $("#ar-books").addEventListener("click", function (e) {
+    if (e.target.closest("[data-ar-juz]")) { if (state.voc !== "juz") { state.voc = "juz"; state.filter = ""; remember(); render(); } return; }
     var b = e.target.closest("[data-ar-book]");
     if (!b) return;
-    var n = +b.getAttribute("data-ar-book");
-    if (n === state.book) return;
-    state.book = n; state.lesson = null; state.filter = ""; lastRound = null; remember(); render();
+    var n = +b.getAttribute("data-ar-book"), wasJuz = juzOn();
+    if (state.tab === "vokabeln") state.voc = "madina";
+    if (n === state.book && !wasJuz) return;
+    if (n !== state.book) { state.lesson = null; lastRound = null; }
+    state.book = n; state.filter = ""; remember(); render();
   });
   /* Arabic technical terms instead of German grammar words (arabisch/begriffe.js): „im Genitiv“ → مَجْرُور,
      „Khabar“ → خَبَر … Only now, after all ids and rule assignments, so progress and rules stay as they were.

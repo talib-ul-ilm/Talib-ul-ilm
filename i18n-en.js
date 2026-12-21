@@ -715,7 +715,7 @@ window.I18N_EN = {
  "Vers": "Verse",
  "Suchen: Morgen, فجر, 89 …": "Search: dawn, فجر, 89 …",
  "{n} von {m} Vokabeln aus Dschuz ʿAmma": "{n} of {m} words from Juzʾ ʿAmma",
- "{n} Vokabeln aus den {m} Suren von Dschuz ʿAmma (78–114), in der Reihenfolge der Verse. Die Bedeutung richtet sich nach dem Zusammenhang im Vers.": "{n} words from the {m} suras of Juzʾ ʿAmma (78–114), in the order of the verses. The meanings follow the context of the verse (German meanings).",
+ "{n} Vokabeln aus den {m} Suren von Dschuz ʿAmma (78–114), in der Reihenfolge der Verse. Die Bedeutung ist die des Wortes selbst; wo der Vers es anders wiedergibt (z. B. nach إِذَا), steht der Zusammenhang darunter.": "{n} words from the {m} suras of Juzʾ ʿAmma (78–114), in the order of the verses. The meaning is that of the word itself; where the verse renders it differently (e.g. after إِذَا), the context is shown below (German meanings).",
  "{n} Wörter": "{n} words",
  "Die Kunde": "The Tidings",
  "Die Entreißenden": "Those Who Pull Out",
