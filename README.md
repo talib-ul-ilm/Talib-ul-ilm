@@ -172,6 +172,22 @@ Format wie `grammatik-plus.js`: `a[0]` ist richtig, `w` gibt für jede falsche A
 
 **Nach Plural-Muster filtern**: In der Vokabelliste (Reiter Vokabeln) gibt es neben der Suche das Auswahlfeld „Plural-Muster“. Zur Wahl stehen „alle Wörter“, „nur Wörter mit Plural“ oder ein Muster wie أَفْعَال, فِعَال, فُعُول, مَفَاعِل oder der gesunde Plural auf ـُونَ / ـَاتٌ. Jedes Muster steht mit zwei Beispielen und der Anzahl im Feld. In der Liste steht das Muster klein unter jedem Plural. `waznOf` in arabic.js erkennt es selbst: Jedes Muster in `WAZN` ist mit ف ع ل geschrieben und wird zu einem regulären Ausdruck, in dem die Wurzelbuchstaben beliebig sind. Ein Sukūn darf fehlen, Kasusendung und Artikel werden entfernt, und Schadda und Vokal werden in eine Reihenfolge gebracht. Formen mit schwachen Wurzeln, die man so nicht erkennt (أَيْدٍ, قُضَاةٌ, أَيَّامٌ …), stehen in `WAZN_OF`. Nur Kollektive wie بَيْضٌ und دَجَاجٌ bleiben unter „andere Muster“.
 
+**Ṣarf: Die 10 Stämme** (`staemme.js`, `FIQH_STAEMME`): Im Ṣarf-Reiter schaltet „Grundstamm | Die 10 Stämme“ um (`fiqh:sarfmode`). Der Bereich enthält:
+- eine Übersicht der Muster I–X: الْمَاضِي, الْمُضَارِعُ, الْأَمْرُ, اسْمُ الْفَاعِلِ, اسْمُ الْمَفْعُولِ, الْمَصْدَرُ, jeweils arabisch mit dem deutschen Namen, von rechts nach links;
+- jeden Stamm einzeln: was er hinzufügt (z. B. التَّضْعِيفُ), was er bedeutet (التَّعْدِيَةُ, الْمُشَارَكَةُ, الْمُطَاوَعَةُ, الطَّلَبُ …), 3 Beispielverben mit allen sechs Formen und deutscher Übersetzung und die ganze Konjugation (Māḍī, Muḍāriʿ, Amr für alle Personen);
+- 21 Fachbegriffe arabisch und deutsch.
+
+Alle Formen bildet `make`/`form` nach Regeln aus den drei Radikalen. Es sind nur gesunde Verben, ohne Angleichung in Stamm VIII. Beim Grundstamm stehen der Vokal und der Maṣdar beim Verb.
+
+Es gibt 1401 Übungen (`ar-st-…`), auswählbar nach Art und Stamm:
+- Stamm erkennen: Wort → Stamm und Form;
+- Formen bilden: Wurzel + Stamm + Form → Wort;
+- Übersetzen;
+- Konjugieren: Form und Person;
+- Fachbegriffe in beide Richtungen.
+
+Die falschen Antworten sind dieselbe Wurzel in anderen Stämmen oder Formen, nach Ähnlichkeit ausgewählt (Editierabstand). Dazu kommt beim Konjugieren eine Form mit einem falschen Vokal. „Warum falsch?“ sagt, was die falsche Antwort wirklich wäre. Runden laufen ohne Unterbrechung; der Sprachwechsel ist über `APP.onResume("staemme")` abgedeckt.
+
 **Ṣarf: Selbst konjugieren** (sarf.js, `kPreset`): Der Trainer zeigt das Verb in der Zitierform (نَصَرَ يَنْصُرُ) und eine Aufgabe aus Form und Person, z. B. „تَأْكِيدُ نَفْيِ الِاسْتِقْبَالِ (Verneinte Zukunft) · أَنْتُمْ (ihr (m.))“. Von vier Formen ist eine richtig. Die falschen sind absichtlich ähnlich:
 - zwei echte Formen desselben Verbs mit dem kleinsten Abstand in Buchstaben und Vokalen (andere Person derselben Form, dieselbe Person einer Nachbarform, aktiv ↔ passiv), z. B. لَنْ يَنْصُرُوا und لَمْ تَنْصُرُوا;
 - eine Form mit genau einem falschen Vokal, die es nicht gibt (لَنْ تَنِصُرُوا).

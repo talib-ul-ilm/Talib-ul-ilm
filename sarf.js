@@ -287,7 +287,15 @@
   }
 
   /* ---------- learning (tab "Sarf" in Arabisch) ---------- */
-  var state = { verb: null, last: null, focus: "all" };
+  var state = { verb: null, last: null, focus: "all", mode: "base" };
+  try { if (localStorage.getItem("fiqh:sarfmode") === "st") state.mode = "st"; } catch (e) {}
+  /* switch between the basic stem (Emsile tables) and the ten stems (staemme.js) */
+  function modeSwitch() {
+    if (!window.FIQH_STAEMME) return "";
+    return '<div class="ar-books sarf-mode" role="group" aria-label="Ṣarf">' +
+      '<button type="button" class="ar-book" data-sarf-mode="base" aria-pressed="' + (state.mode !== "st") + '">' + T("Grundstamm") + ' <span lang="ar" dir="rtl">الْمُجَرَّدُ</span></button>' +
+      '<button type="button" class="ar-book" data-sarf-mode="st" aria-pressed="' + (state.mode === "st") + '">' + T("Die 10 Stämme") + ' <span lang="ar" dir="rtl">الْأَوْزَانُ</span></button></div>';
+  }
   /* what to practise: all forms, or only one group (e.g. only the passive) */
   var FOCUS = [
     ["all", "Alle Formen", function () { return true; }],
@@ -365,7 +373,8 @@
   function pane() {
     var all = stats(TABLES), core = stats(TABLES.filter(function (t) { return t.f.core; })), fs = stats(focused());
     var v = state.verb && BY_ID[state.verb];
-    var html = '<div class="sarf-pane">';
+    if (state.mode === "st" && window.FIQH_STAEMME) return '<div class="sarf-pane">' + modeSwitch() + window.FIQH_STAEMME.pane() + "</div>";
+    var html = '<div class="sarf-pane">' + modeSwitch();
     html += kResult();
     if (state.last) {
       var r = state.last;
@@ -415,6 +424,14 @@
     return html + "</div>";
   }
   function wire(body, rerender) {
+    $all("[data-sarf-mode]", body).forEach(function (b) {
+      b.addEventListener("click", function () {
+        state.mode = b.getAttribute("data-sarf-mode");
+        try { localStorage.setItem("fiqh:sarfmode", state.mode); } catch (e) {}
+        rerender();
+      });
+    });
+    if (state.mode === "st" && window.FIQH_STAEMME) { window.FIQH_STAEMME.wire(body, rerender); return; }
     $all("[data-sarf-verb]", body).forEach(function (b) {
       b.addEventListener("click", function () { state.verb = b.getAttribute("data-sarf-verb"); rerender(); });
     });
