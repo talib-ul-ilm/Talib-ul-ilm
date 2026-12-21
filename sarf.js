@@ -366,6 +366,7 @@
     var all = stats(TABLES), core = stats(TABLES.filter(function (t) { return t.f.core; })), fs = stats(focused());
     var v = state.verb && BY_ID[state.verb];
     var html = '<div class="sarf-pane">';
+    html += kResult();
     if (state.last) {
       var r = state.last;
       html += '<div class="panel learn-round"><h3>' + T(r.n === 1 ? "{p} von {n} Tabelle fehlerfrei" : "{p} von {n} Tabellen fehlerfrei", { p: r.perfect, n: r.n }) + "</h3>" +
@@ -383,6 +384,7 @@
         }).join("") + "</div></div>" +
         '<div class="ar-irab-actions"><button type="button" class="btn btn-primary" data-sarf-next>' + (fs.learned ? T("Weiter üben") : T("Loslegen")) +
           (state.focus === "all" ? "" : " · " + esc(T(focusOf()[1]))) + " · " + fs.pct + " %</button></div></div>";
+      html += kCard(null);
       html += ABWAB.map(function (b) {
         var vs = VERBS.filter(function (x) { return x.bab === b; });
         return '<section class="lg"><h3 class="lg-head"><span>Bāb ' + b.n + ' <span lang="ar" dir="rtl" class="sarf-bab">' + esc(b.model) + "</span></span><small>" + esc(b.w) + "</small></h3>" +
@@ -407,6 +409,7 @@
             "<small>" + tb.text + "</small></button>";
         }).join("") + "</div>" +
         '<div class="lr-actions"><button type="button" class="btn btn-primary" data-sarf-verb-all>' + (state.focus !== "all" && focused(ts).length ? T("Offene Tabellen üben: {f}", { f: T(focusOf()[1]) }) : T("Alle offenen Tabellen üben")) + "</button></div></div>" +
+        kCard(v.id) +
         '<section class="ar-block"><h3>' + T("Die ganze Tabelle") + "</h3>" + fullTable(v) + "</section></div>";
     }
     return html + "</div>";
@@ -427,6 +430,11 @@
         rerender();
       });
     });
+    $all("[data-sarf-k]", body).forEach(function (b) {
+      b.addEventListener("click", function () { kStart(b.getAttribute("data-sarf-k") || null); });
+    });
+    var kc = $("[data-sarf-kclose]", body);
+    if (kc) kc.addEventListener("click", function () { kLast = null; rerender(); });
     var close = $("[data-sarf-close]", body);
     if (close) close.addEventListener("click", function () { state.last = null; rerender(); });
     $all("[data-sarf-table]", body).forEach(function (b) {
@@ -506,6 +514,126 @@
       });
     });
     return QUIZ;
+  }
+
+  /* ---------- „Selbst konjugieren“ ----------
+     The verb is given in its citation form (نَصَرَ يَنْصُرُ) with a task: form + person, e.g.
+     الْجَحْدُ الْمُطْلَقُ (Verneinte Vergangenheit) für أَنْتُمْ (ihr). One of four conjugated forms is right.
+     The wrong ones are made to look alike: the real forms of the same verb nearest to the right one
+     (fewest changed letters/vowels: other person of the same form, same person of a neighbouring form,
+     active ↔ passive), plus one form with a single wrong vowel. One cell of a table = one learning item
+     (ids ar-sk-<verb>-<form>-<row>); rounds of ten that go on until the chosen forms are learned. */
+  var K_ROUND = 10, kLast = null;
+  var VOWELS = ["\u064E", "\u064F", "\u0650", "\u0652"];
+  function kid(v, f, i) { return "ar-sk-" + v.id + "-" + f.id + "-" + i; }
+  function kCells(verbId) {
+    var out = [];
+    focused(TABLES.filter(function (t) { return !verbId || t.v.id === verbId; })).forEach(function (t) {
+      rowIdx(t.f).forEach(function (i) { out.push({ v: t.v, f: t.f, i: i, id: kid(t.v, t.f, i) }); });
+    });
+    return out;
+  }
+  function kStats(cells) {
+    var s = { total: cells.length, learned: 0, almost: 0, wrong: 0 };
+    cells.forEach(function (c) { var l = L.levelOf(c.id); if (l === 2) s.learned++; else if (l === 1) s.almost++; else if (l === -1) s.wrong++; });
+    s.pct = s.total ? Math.floor(s.learned / s.total * 100) : 0;
+    if (s.total && s.learned === s.total) s.pct = 100;
+    return s;
+  }
+  function dist(a, b) {                     // edit distance over letters and vowels
+    var m = a.length, n = b.length, d = [], i, j;
+    for (i = 0; i <= m; i++) { d[i] = [i]; }
+    for (j = 1; j <= n; j++) d[0][j] = j;
+    for (i = 1; i <= m; i++) for (j = 1; j <= n; j++)
+      d[i][j] = Math.min(d[i - 1][j] + 1, d[i][j - 1] + 1, d[i - 1][j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+    return d[m][n];
+  }
+  function kName(f, i) { var r = rowLabel(f, i); return f.ar + " (" + T(f.de).replace(/\s*\([^)]*\)\s*$/, "") + ") · " + r[0] + " (" + T(r[1]) + ")"; }
+  function kQuestion(c) {
+    var v = c.v, f = c.f, i = c.i, right = f.make(v, i), hash = L.hash;
+    var h = parseInt(hash(c.id), 36) || 1;
+    function rnd() { h = (h * 1103515245 + 12345) & 0x7fffffff; return h / 0x7fffffff; }
+    var real = {}, order = [];
+    formsFor(v).forEach(function (g) { rowIdx(g).forEach(function (j) {
+      var w = g.make(v, j);
+      if (w === right) return;
+      if (!real[w]) { real[w] = { g: g, j: j }; order.push(w); }
+    }); });
+    var near = order.map(function (w) { return { w: w, d: dist(w, right) + (real[w].g === f ? 0 : 0.5) + rnd() * 0.4 }; })
+      .sort(function (a, b) { return a.d - b.d; }).map(function (x) { return x.w; });
+    /* one form with a single wrong vowel – not a real form of this verb */
+    var muts = [];
+    for (var k = 0; k < right.length; k++) {
+      if (VOWELS.indexOf(right[k]) === -1 || k === right.length - 1 || k < 2) continue;   // not the first letter, not the ending
+      VOWELS.forEach(function (x) {
+        if (x === right[k]) return;
+        var m = right.slice(0, k) + x + right.slice(k + 1);
+        if (!real[m] && muts.indexOf(m) === -1 && !/\u0652[\u0621-\u064A]\u0652/.test(m)) muts.push(m);   // no two vowelless letters in a row
+      });
+    }
+    var wrong = near.slice(0, 2);
+    if (muts.length) wrong.push(muts[Math.floor(rnd() * muts.length)]);
+    near.slice(2).forEach(function (w) { if (wrong.length < 3) wrong.push(w); });
+    var why = [null].concat(wrong.map(function (w) {
+      return real[w] ? T("{w} ist {f}.", { w: w, f: kName(real[w].g, real[w].j) }) : T("{w}: ein Vokal ist falsch – diese Form gibt es nicht.", { w: w });
+    }));
+    return { t: "arabisch", area: "sarf", tt: T("Ṣarf · Selbst konjugieren"), srcText: T("Ṣarf") + ": " + v.past + " " + v.pres + " · Bāb " + v.bab.n + " · " + T(v.de), c: 0,
+      _lid: c.id, _cell: [v.id, f.id, i],
+      q: T("Konjugiere: {f}", { f: kName(f, i) }), ar: v.past + " " + v.pres,
+      a: [right].concat(wrong), why: why,
+      e: T("{w} ist {f} von {v}.", { w: right, f: kName(f, i), v: v.past }) };
+  }
+  function kRound(cells) {
+    var wrong = [], almost = [], fresh = [], learned = [];
+    cells.forEach(function (c) { var l = L.levelOf(c.id); (l === -1 ? wrong : l === 1 ? almost : l === 2 ? learned : fresh).push(c); });
+    var pick = APP.shuffle(wrong).concat(APP.shuffle(almost), APP.shuffle(fresh)).slice(0, K_ROUND);
+    return pick.length ? { cells: APP.shuffle(pick), review: false } : { cells: APP.shuffle(learned).slice(0, K_ROUND), review: true };
+  }
+  function kPreset(qs, verbId, review, before, round, carry) {
+    var label = T("Selbst konjugieren") + (verbId && BY_ID[verbId] ? " · " + BY_ID[verbId].past : state.focus === "all" ? "" : " · " + T(focusOf()[1]));
+    return {
+      learn: true, questions: qs,
+      label: review ? label + " " + T("(Wiederholung)") : round > 1 ? label + " · " + T("Runde {n}", { n: round }) + " (" + T("{n} % gelernt", { n: kStats(kCells(verbId)).pct }) + ")" : label,
+      resume: { kind: "sarf-k", args: { cells: qs.map(function (q) { return q._cell; }), verb: verbId || null, review: review, before: before, round: round || 1 } },
+      onAnswer: function (q, ok) { return L.recordId(q._lid, ok); },
+      onFinish: function (p) { kLast = { answered: p.answered, correct: p.correct, before: before, after: kStats(kCells(verbId)), label: label, verb: verbId || null }; L.sync(); },
+      next: review ? null : function () {
+        var r = kRound(kCells(verbId));
+        if (!r.cells.length || r.review) return null;
+        return kPreset(r.cells.map(kQuestion), verbId, false, before, (round || 1) + 1);
+      },
+      onLeave: function () { APP.showView("arabisch"); if (window.FIQH_ARABIC_RENDER) window.FIQH_ARABIC_RENDER("sarf"); window.scrollTo(0, 0); }
+    };
+  }
+  function kStart(verbId) {
+    var cells = kCells(verbId), r = kRound(cells);
+    if (!r.cells.length) return;
+    kLast = null;
+    APP.startQuiz(kPreset(r.cells.map(kQuestion), verbId, r.review, kStats(cells), 1));
+  }
+  APP.onResume("sarf-k", function (a) {
+    var qs = (a.cells || []).map(function (x) { var v = BY_ID[x[0]], f = FORM_BY_ID[x[1]]; return v && f ? kQuestion({ v: v, f: f, i: x[2], id: kid(v, f, x[2]) }) : null; });
+    if (qs.some(function (q) { return !q; })) return null;
+    var p = kPreset(qs, a.verb, a.review, a.before, a.round);
+    p.questions = qs;
+    return p;
+  });
+  function kCard(verbId) {
+    var s = kStats(kCells(verbId));
+    if (!s.total) return "";
+    return '<div class="panel ar-irab-cta sarf-k-cta"><div><p class="eyebrow">' + T("Selbst konjugieren") + ' · <span lang="ar" dir="rtl">التَّصْرِيفُ</span></p><h3>' +
+      (verbId ? T("Dieses Verb selbst konjugieren") : T("Welche Form ist richtig?")) + "</h3><p>" +
+      T("Du siehst das Verb in der Grundform und eine Aufgabe, z. B. „Verneinte Vergangenheit für أَنْتُمْ (ihr)“. Von vier sehr ähnlichen Formen ist nur eine richtig.") +
+      (state.focus === "all" ? "" : " " + T("Nur: {f}.", { f: esc(T(focusOf()[1])) })) + "</p>" +
+      '<div class="learn-stats"><span>' + T("<b>{n}</b> von {m} Formen sicher", { n: s.learned, m: s.total }) + "</span></div></div>" +
+      '<div class="ar-irab-actions"><button type="button" class="btn btn-primary" data-sarf-k="' + (verbId || "") + '">' + T("Konjugieren") + " · " + s.pct + " %</button></div></div>";
+  }
+  function kResult() {
+    if (!kLast) return "";
+    var r = kLast;
+    return '<div class="panel learn-round"><h3>' + T("Runde geschafft: {n} von {m} richtig", { n: r.correct, m: r.answered }) + "</h3>" +
+      "<p>" + esc(r.label) + ": <b>" + r.before.pct + " % → " + r.after.pct + " %</b></p>" +
+      '<div class="lr-actions"><button type="button" class="btn btn-primary" data-sarf-k="' + (r.verb || "") + '">' + T("Weiter konjugieren") + '</button><button type="button" class="linkish" data-sarf-kclose>' + T("Schließen") + "</button></div></div>";
   }
 
   window.FIQH_SARF = {
