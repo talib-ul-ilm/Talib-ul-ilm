@@ -1,5 +1,6 @@
 /* Nachschlagen (tab in Arabisch): grammar rules of all Madina lessons, the Ṣarf rules
-   (arabisch/sarf-regeln.js, with the forms of نَصَرَ as example) and the grammar terms of glossar.js –
+   (arabisch/sarf-regeln.js, with the forms of نَصَرَ as example), the Ṣarf explanation (the forms, the Abwāb with the whole
+   table of every verb from sarf.js, the ten stems from staemme.js) and the grammar terms of glossar.js –
    searchable in German and Arabic (with or without vowel signs).
    Book 2 is listed once it is open, like everywhere else. */
 (function () {
@@ -34,6 +35,13 @@
     (window.SARF_REGELN || []).forEach(function (r) {
       out.push({ kind: "sarf", id: r.id, rule: r, hay: norm(r.title + " " + r.ar + " " + r.text.join(" ") + " " + (r.tags || "")) });
     });
+    /* every verb of the Ṣarf tables and every stem can be found by name, meaning or root */
+    if (S && S.verbs) S.verbs().forEach(function (v) {
+      out.push({ kind: "sarf", id: "v:" + v.id, verb: v, hay: norm(v.past + " " + v.pres + " " + v.id + " " + v.de + " " + T(v.de) + " Bab " + v.bab + " " + T("Tabelle") + " Konjugation") });
+    });
+    if (window.FIQH_STAEMME && window.FIQH_STAEMME.stems) window.FIQH_STAEMME.stems().forEach(function (st) {
+      out.push({ kind: "sarf", id: "st:" + st.s, stem: st, hay: norm(T("Stamm") + " Stamm " + st.roman + " " + st.pattern + " " + st.add + " " + st.mean + " " + st.words) });
+    });
     (window.FIQH_GLOSSAR_LIST ? window.FIQH_GLOSSAR_LIST("a") : []).forEach(function (t) {
       out.push({ kind: "term", id: "t:" + t[0], term: t, hay: norm(t[0] + " " + t[1]) });
     });
@@ -45,6 +53,7 @@
   var TOPICS = ["Genitiv", "Iḍāfa", "Nominalsatz", "Adjektiv", "Plural", "Dual", "Präposition", "Fragewort", "Zahlen", "Diptota",
     "Verb", "Befehl", "Passiv", "كَانَ", "إِنَّ", "Relativpronomen"];
   var state = { q: "", kind: "all" };
+  var open = { base: false, st: false }, pendingVerb = null;   // open Ṣarf blocks; a verb to show after opening from the Ṣarf tab
   try { var saved = JSON.parse(localStorage.getItem("fiqh:lookup") || "null"); if (saved) { state.q = saved.q || ""; state.kind = saved.kind || "all"; } } catch (e) {}
   function remember() { try { localStorage.setItem("fiqh:lookup", JSON.stringify(state)); } catch (e) {} }
 
@@ -71,6 +80,15 @@
   function card(e) {
     if (e.kind === "nahw") return '<li class="lk-card"><p class="lk-tag">' + T("Grammatik") + '</p><div class="lk-text">' + e.html + "</div>" +
       '<button type="button" class="linkish lk-where" data-lk-lesson="' + esc(e.lesson.id) + '">' + esc(e.where) + " →</button></li>";
+    if (e.verb) {
+      var v = e.verb;
+      return '<li class="lk-card" data-sx-box><p class="lk-tag">' + T("Ṣarf-Tabelle") + '</p><h3><span lang="ar" dir="rtl" class="lk-ar">' + esc(v.past + " " + v.pres) + "</span> " + esc(T(v.de)) + "</h3>" +
+        '<p class="lk-meta">Bāb ' + v.bab + '</p><button type="button" class="linkish lk-where" data-sx-verb="' + esc(v.id) + '" aria-pressed="false">' + T("Ganze Tabelle zeigen") + '</button><div class="sx-slot"></div></li>';
+    }
+    if (e.stem) {
+      var st = e.stem;
+      return '<li class="lk-card"><p class="lk-tag">' + T("Die 10 Stämme") + '</p><h3>' + T("Stamm {n}", { n: st.roman }) + ' <span lang="ar" dir="rtl" class="lk-ar">' + esc(st.pattern) + "</span> – " + esc(st.add) + "</h3>" + st.body() + "</li>";
+    }
     if (e.kind === "sarf") {
       var r = e.rule;
       return '<li class="lk-card"><p class="lk-tag">Ṣarf</p><h3>' + esc(T(r.title)) + ' <span lang="ar" dir="rtl" class="lk-ar">' + esc(r.ar) + "</span></h3>" +
@@ -78,8 +96,21 @@
     }
     return '<li class="lk-card lk-term"><p class="lk-tag">' + T("Begriff") + '</p><p><b>' + APP.bidiHtml(e.term[0]) + "</b> – " + APP.bidiHtml(e.term[1]) + "</p></li>";
   }
+  /* the Ṣarf explanation: the basic stem (forms, Abwāb, whole tables) and the ten stems */
+  function sarfBlock() {
+    var html = "";
+    if (S && S.explain) html += '<details class="lk-lesson sx-block" data-sx-open="base"' + (open.base ? " open" : "") + '><summary><span>' + T("Grundstamm: die Formen, die sechs Abwāb und die ganze Tabelle jedes Verbs") +
+      ' <span lang="ar" dir="rtl" class="lk-ar">الْمُجَرَّدُ</span></span></summary><div class="sx-body">' + S.explain() + "</div></details>";
+    if (window.FIQH_STAEMME) html += '<details class="lk-lesson sx-block" data-sx-open="st"' + (open.st ? " open" : "") + '><summary><span>' + T("Die 10 Stämme: Muster, die Stämme einzeln und Fachbegriffe") +
+      ' <span lang="ar" dir="rtl" class="lk-ar">الْأَوْزَانُ</span></span></summary><div class="sx-body">' + window.FIQH_STAEMME.pane() + "</div></details>";
+    return html ? '<h3 class="lk-h">' + T("Ṣarf-Tabellen und die 10 Stämme") + "</h3>" + html : "";
+  }
+  function sarfRules() {
+    return '<h3 class="lk-h">' + T("Ṣarf-Regeln") + '</h3><ul class="lk-list">' + all().filter(function (e) { return e.rule; }).map(card).join("") + "</ul>";
+  }
   function results() {
     var list = find(), q = state.q.trim();
+    if (!q && state.kind === "sarf") return sarfRules() + sarfBlock();
     if (!q && state.kind === "all") {
       /* no search yet: the Ṣarf rules, then the grammar by lesson */
       var by = {}, order = [];
@@ -88,7 +119,7 @@
         if (!by[e.lesson.id]) { by[e.lesson.id] = []; order.push(e.lesson.id); }
         by[e.lesson.id].push(e);
       });
-      return '<h3 class="lk-h">' + T("Ṣarf-Regeln") + '</h3><ul class="lk-list">' + all().filter(function (e) { return e.kind === "sarf"; }).map(card).join("") + "</ul>" +
+      return sarfRules() + sarfBlock() +
         '<h3 class="lk-h">' + T("Grammatik nach Lektion") + "</h3>" + order.map(function (id) {
           var g = by[id], l = g[0].lesson;
           return '<details class="lk-lesson"><summary><span>' + esc(g[0].where) + '</span><small>' + g.length + "</small></summary>" +
@@ -131,6 +162,25 @@
     Array.prototype.forEach.call(root.querySelectorAll("[data-lk-lesson]"), function (b) {
       b.addEventListener("click", function () { A.openLesson(b.getAttribute("data-lk-lesson")); });
     });
+    Array.prototype.forEach.call(root.querySelectorAll("[data-sx-open]"), function (d) {
+      d.addEventListener("toggle", function () { open[d.getAttribute("data-sx-open")] = d.open; });
+    });
+    /* a verb: its whole table in the slot of its box; tapping it again closes it */
+    Array.prototype.forEach.call(root.querySelectorAll("[data-sx-verb]"), function (b) {
+      b.addEventListener("click", function () { showVerb(b); });
+    });
+  }
+  function showVerb(b) {
+    var box = b.closest("[data-sx-box]"), slot = box && box.querySelector(".sx-slot"), on = b.getAttribute("aria-pressed") === "true";
+    if (!slot || !S) return;
+    Array.prototype.forEach.call(box.querySelectorAll("[data-sx-verb]"), function (x) { x.setAttribute("aria-pressed", "false"); });
+    if (on) { slot.innerHTML = ""; return; }
+    var id = b.getAttribute("data-sx-verb");
+    b.setAttribute("aria-pressed", "true");
+    slot.innerHTML = S.verbTable(id);
+    var go = slot.querySelector("[data-sx-practise]");
+    if (go) go.addEventListener("click", function () { S.practise(id); });
+    if (slot.scrollIntoView) slot.scrollIntoView({ block: "start" });   // the slot is below all verbs of the Bāb
   }
   function wireKinds(body) {
     Array.prototype.forEach.call(body.querySelectorAll("[data-lk-kind]"), function (b) {
@@ -148,9 +198,21 @@
     });
     wireKinds(body);
     wireResults(body);
+    if (pendingVerb) {
+      var b = body.querySelector('[data-sx-verb="' + pendingVerb + '"]');
+      pendingVerb = null;
+      if (b) showVerb(b);
+    }
+  }
+  /* from the Ṣarf tab: the Ṣarf part of Nachschlagen, with the whole table of one verb if given */
+  function openSarf(verbId) {
+    state.q = ""; state.kind = "sarf"; remember();
+    if (verbId) { open.base = true; pendingVerb = verbId; }
+    window.scrollTo(0, 0);
+    if (window.FIQH_ARABIC_RENDER) window.FIQH_ARABIC_RENDER("nachschlagen");
   }
 
-  window.FIQH_LOOKUP = { pane: pane, wire: wire, search: function (q) { state.q = q || ""; return find(); } };
+  window.FIQH_LOOKUP = { pane: pane, wire: wire, openSarf: openSarf, search: function (q) { state.q = q || ""; return find(); } };
   /* arabic.js drew its body before this file was loaded */
   if (window.FIQH_ARABIC_RENDER) window.FIQH_ARABIC_RENDER();
 })();

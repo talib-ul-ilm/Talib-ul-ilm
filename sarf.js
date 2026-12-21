@@ -287,10 +287,9 @@
   }
 
   /* ---------- learning (tab "Sarf" in Arabisch) ---------- */
-  /* sec: "ueben" (exercises) or "erkl" (explanation, no exercises) – kept apart like learning and looking up elsewhere.
-     view (ueben): "menu" (the overview tables) or "verbs" (all verbs by Abwāb, then one verb).
-     part/ref (erkl): "base" (basic stem) or "st" (the ten stems); ref = the verb whose whole table is shown */
-  var state = { verb: null, last: null, focus: "all", view: "menu", sec: "ueben", part: "base", ref: null };
+  /* only exercises here – the explanations (forms, Abwāb, whole tables, the ten stems) are in Nachschlagen (nachschlagen.js).
+     view: "menu" (the overview tables) or "verbs" (all verbs by Abwāb, then one verb) */
+  var state = { verb: null, last: null, focus: "all", view: "menu" };
   /* what to practise: all forms, or only one group (e.g. only the passive) */
   var FOCUS = [
     ["all", "Alle Formen", function () { return true; }, "جَمِيعُ الصِّيَغِ"],
@@ -438,57 +437,48 @@
       }).join("") + "</div>" +
       '<div class="lr-actions"><button type="button" class="btn btn-primary" data-sarf-verb-all>' + (state.focus !== "all" && focused(ts).length ? T("Offene Tabellen üben: {f}", { f: T(focusOf()[1]) }) : T("Alle offenen Tabellen üben")) + "</button></div></div>" +
       kCard(v.id) +
-      '<button type="button" class="sm-link" data-sarf-ref="' + v.id + '">' + T("Die ganze Tabelle ansehen (Erklärung)") + " ›</button></div>";
+      '<button type="button" class="sm-link" data-sarf-lookup="' + v.id + '">' + T("Die ganze Tabelle nachschlagen") + " ›</button></div>";
   }
-  /* ---------- explanation (no exercises) ---------- */
+  /* ---------- explanation for Nachschlagen (no exercises) ---------- */
   var EX = VERBS[0];   // نَصَرَ – the model verb of the Emsile
-  function formExample(f) { var i = rowIdx(f)[0], r = rowLabel(f, i); return arw(f.make(EX, i)) + " <small>" + esc(r[0]) + "</small>"; }
   function arw(x) { return '<span class="ar-in" lang="ar" dir="rtl">' + esc(x) + "</span>"; }
-  function explainBase() {
-    return '<div class="panel sm-sec"><div class="sm-head"><p class="eyebrow">' + T("Grundstamm") + ' · <span lang="ar" dir="rtl">الثُّلَاثِيُّ الْمُجَرَّدُ</span></p>' +
-      "<h3>" + T("Verben konjugieren wie in der Emsile") + "</h3>" +
-      "<p>" + T("{v} Verben aus allen sechs Abwāb, je bis zu {f} Formen: Vergangenheit und Gegenwart, Befehl, Verbot, Verneinung mit lā, lam und lan – jeweils aktiv und passiv –, Partizip Aktiv und Passiv.", { v: VERBS.length, f: FORMS.length }) + "</p></div></div>" +
-      '<section class="ar-block"><h3>' + T("Die Formen") + ' <span lang="ar" dir="rtl" class="st-h-ar">الصِّيَغُ</span></h3>' +
+  function formExample(f) { var i = rowIdx(f)[0], r = rowLabel(f, i); return arw(f.make(EX, i)) + " <small>" + esc(r[0]) + "</small>"; }
+  /* the forms and the six Abwāb; a verb button (data-sx-verb) opens its whole table in the slot of its Bāb (wired in nachschlagen.js) */
+  function explain() {
+    return '<p class="sm-note">' + T("{v} Verben aus allen sechs Abwāb, je bis zu {f} Formen: Vergangenheit und Gegenwart, Befehl, Verbot, Verneinung mit lā, lam und lan – jeweils aktiv und passiv –, Partizip Aktiv und Passiv.", { v: VERBS.length, f: FORMS.length }) + "</p>" +
+      '<h4 class="sx-h">' + T("Die Formen") + ' <span lang="ar" dir="rtl" class="st-h-ar">الصِّيَغُ</span></h4>' +
       '<p class="sm-note">' + T("Beispiel jeweils von {v} in der ersten Zeile der Tabelle.", { v: EX.past + " " + EX.pres }) + "</p>" +
       '<div class="ar-table-wrap"><table class="ar-table sm-forms"><thead><tr><th>' + T("Arabisch") + "</th><th>" + T("Deutsch") + "</th><th>" + T("Beispiel") + "</th></tr></thead><tbody>" +
-      formsFor(EX).map(function (f) { return "<tr><td>" + arw(f.ar) + "</td><td>" + esc(T(f.de)) + "</td><td>" + formExample(f) + "</td></tr>"; }).join("") + "</tbody></table></div></section>" +
-      '<section class="ar-block"><h3>' + T("Die sechs Abwāb") + ' <span lang="ar" dir="rtl" class="st-h-ar">الْأَبْوَابُ</span></h3>' +
+      formsFor(EX).map(function (f) { return "<tr><td>" + arw(f.ar) + "</td><td>" + esc(T(f.de)) + "</td><td>" + formExample(f) + "</td></tr>"; }).join("") + "</tbody></table></div>" +
+      '<h4 class="sx-h">' + T("Die sechs Abwāb") + ' <span lang="ar" dir="rtl" class="st-h-ar">الْأَبْوَابُ</span></h4>' +
       '<p class="sm-note">' + T("Tippe auf ein Verb, um seine ganze Tabelle zu sehen.") + "</p>" +
       ABWAB.map(function (b) {
         var vs = VERBS.filter(function (x) { return x.bab === b; });
-        return '<div class="sm-bab"><h4><span>Bāb ' + b.n + "</span> " + arw(b.model) + ' <small lang="ar" dir="rtl">' + esc(b.w) + "</small></h4>" +
+        return '<div class="sm-bab" data-sx-box><h4><span>Bāb ' + b.n + "</span> " + arw(b.model) + ' <small lang="ar" dir="rtl">' + esc(b.w) + "</small></h4>" +
           '<div class="sm-verbs">' + vs.map(function (x) {
-            return '<button type="button" class="sm-verb" data-sarf-ref="' + x.id + '">' + arw(x.past + " " + x.pres) + "<small>" + esc(T(x.de)) + "</small></button>";
-          }).join("") + "</div></div>";
-      }).join("") + "</section>";
+            return '<button type="button" class="sm-verb" data-sx-verb="' + x.id + '" aria-pressed="false">' + arw(x.past + " " + x.pres) + "<small>" + esc(T(x.de)) + "</small></button>";
+          }).join("") + '</div><div class="sx-slot"></div></div>';
+      }).join("");
   }
-  function explainVerb(v) {
-    return '<div class="ar-lesson-view"><button type="button" class="linkish ar-back" data-sarf-ref="">← ' + T("Erklärung") + "</button>" +
-      '<div class="panel sarf-verb-head"><h3><span lang="ar" dir="rtl" class="sarf-verb">' + esc(v.past) + " " + esc(v.pres) + "</span> " + esc(T(v.de)) + "</h3>" +
-      "<p>Bāb " + v.bab.n + ' <span lang="ar" dir="rtl">' + esc(v.bab.w) + "</span> · " + T("wie") + ' <span lang="ar" dir="rtl">' + esc(v.bab.model) + "</span>" + (v.t ? "" : " · " + (v.pass ? T("intransitiv: Passiv nur mit Präposition, z. B. {w}", { w: FORMS[2].make(v, 0) }) : T("Bāb 5 (Eigenschaft), daher ohne Passiv"))) + "</p></div>" +
-      '<section class="ar-block"><h3>' + T("Die ganze Tabelle") + "</h3>" + fullTable(v) + "</section>" +
-      '<button type="button" class="sm-link" data-sarf-practise="' + v.id + '">' + T("Dieses Verb üben") + " ›</button></div>";
+  function verbTable(id) {
+    var v = BY_ID[id];
+    if (!v) return "";
+    return '<div class="sx-verb"><h4><span lang="ar" dir="rtl" class="sarf-verb">' + esc(v.past) + " " + esc(v.pres) + "</span> " + esc(T(v.de)) + "</h4>" +
+      '<p class="sm-note">Bāb ' + v.bab.n + ' <span lang="ar" dir="rtl">' + esc(v.bab.w) + "</span> · " + T("wie") + ' <span lang="ar" dir="rtl">' + esc(v.bab.model) + "</span>" + (v.t ? "" : " · " + (v.pass ? T("intransitiv: Passiv nur mit Präposition, z. B. {w}", { w: FORMS[2].make(v, 0) }) : T("Bāb 5 (Eigenschaft), daher ohne Passiv"))) + "</p>" +
+      fullTable(v) + '<button type="button" class="sm-link" data-sx-practise="' + v.id + '">' + T("Dieses Verb üben") + " ›</button></div>";
   }
-  function secSwitch() {
-    return '<div class="ar-books sarf-sec" role="group" aria-label="Ṣarf">' +
-      '<button type="button" class="ar-book" data-sarf-sec="ueben" aria-pressed="' + (state.sec !== "erkl") + '">' + T("Üben") + ' <span lang="ar" dir="rtl">التَّمْرِينُ</span></button>' +
-      '<button type="button" class="ar-book" data-sarf-sec="erkl" aria-pressed="' + (state.sec === "erkl") + '">' + T("Erklärung") + ' <span lang="ar" dir="rtl">الشَّرْحُ</span></button></div>';
+  /* from Nachschlagen into the exercises of one verb */
+  function practise(id) {
+    if (!BY_ID[id]) return;
+    state.view = "verbs"; state.verb = id;
+    if (window.FIQH_ARABIC_RENDER) window.FIQH_ARABIC_RENDER("sarf");
+    window.scrollTo(0, 0);
   }
   function pane() {
     var v = state.verb && BY_ID[state.verb], body;
-    if (state.sec === "erkl") {
-      var rv = state.ref && BY_ID[state.ref];
-      if (rv) body = explainVerb(rv);
-      else {
-        var st = window.FIQH_STAEMME && state.part === "st";
-        body = (window.FIQH_STAEMME ? '<div class="chips sarf-part">' + [["base", "Grundstamm", "الْمُجَرَّدُ"], ["st", "Die 10 Stämme", "الْأَوْزَانُ"]].map(function (x) {
-          return '<button type="button" class="chip" data-sarf-part="' + x[0] + '" aria-pressed="' + ((x[0] === "st") === !!st) + '">' + esc(T(x[1])) + ' <span lang="ar" dir="rtl">' + x[2] + "</span></button>";
-        }).join("") + "</div>" : "") + (st ? window.FIQH_STAEMME.pane() : explainBase());
-      }
-    }
-    else if (state.view === "verbs") body = v ? verbView(v) : verbList();
-    else body = menu();
-    return '<div class="sarf-pane">' + secSwitch() + body + "</div>";
+    if (state.view === "verbs") body = v ? verbView(v) : verbList();
+    else body = menu() + (window.FIQH_LOOKUP ? '<button type="button" class="sm-link" data-sarf-lookup="">' + T("Erklärungen zu den Formen, den Abwāb und den 10 Stämmen: im Nachschlagen") + " ›</button>" : "");
+    return '<div class="sarf-pane">' + body + "</div>";
   }
   function startTables() {
     state.last = null;
@@ -497,17 +487,8 @@
     learnTables(list, state.focus === "all" ? "Sarf" : "Sarf · " + T(focusOf()[1]), true);
   }
   function wire(body, rerender) {
-    $all("[data-sarf-sec]", body).forEach(function (b) {
-      b.addEventListener("click", function () { state.sec = b.getAttribute("data-sarf-sec"); rerender(); });
-    });
-    $all("[data-sarf-part]", body).forEach(function (b) {
-      b.addEventListener("click", function () { state.part = b.getAttribute("data-sarf-part"); rerender(); });
-    });
-    $all("[data-sarf-ref]", body).forEach(function (b) {
-      b.addEventListener("click", function () { state.sec = "erkl"; state.part = "base"; state.ref = b.getAttribute("data-sarf-ref") || null; rerender(); window.scrollTo(0, 0); });
-    });
-    $all("[data-sarf-practise]", body).forEach(function (b) {
-      b.addEventListener("click", function () { state.sec = "ueben"; state.view = "verbs"; state.verb = b.getAttribute("data-sarf-practise"); state.ref = null; rerender(); window.scrollTo(0, 0); });
+    $all("[data-sarf-lookup]", body).forEach(function (b) {
+      b.addEventListener("click", function () { if (window.FIQH_LOOKUP) window.FIQH_LOOKUP.openSarf(b.getAttribute("data-sarf-lookup") || null); });
     });
     $all("[data-sarf-view]", body).forEach(function (b) {
       b.addEventListener("click", function () { state.view = b.getAttribute("data-sarf-view"); state.verb = null; rerender(); window.scrollTo(0, 0); });
@@ -739,7 +720,8 @@
   window.FIQH_SARF = {
     quizQuestions: quizQuestions,
     VERBS: VERBS, FORMS: FORMS, FORM_BY_ID: FORM_BY_ID, PERSONS: PERSONS, TABLES: TABLES,
-    conj: conj, formsFor: formsFor, play: play, pane: pane, wire: wire, stats: function () { return stats(TABLES); },
+    conj: conj, formsFor: formsFor, play: play, pane: pane, wire: wire, explain: explain, verbTable: verbTable, practise: practise,
+    verbs: function () { return VERBS.map(function (v) { return { id: v.id, past: v.past, pres: v.pres, de: v.de, bab: v.bab.n }; }); }, stats: function () { return stats(TABLES); },
     table: function (verbId, formId) { var v = BY_ID[verbId]; return { v: v, f: FORM_BY_ID[formId], id: tid(v, FORM_BY_ID[formId]) }; }
   };
 })();
