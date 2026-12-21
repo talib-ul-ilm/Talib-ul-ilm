@@ -385,25 +385,30 @@
           (make.amr(v, i) ? arw(make.amr(v, i), "st-w") : "") + "</td></tr>";
       }).join("") + "</tbody></table></div>";
   }
+  function result() {
+    if (!last) return "";
+    return '<div class="panel learn-round"><h3>' + T("Runde geschafft: {n} von {m} richtig", { n: last.correct, m: last.answered }) + "</h3><p>" + esc(last.label) + ": <b>" + last.before.pct + " % → " + last.after.pct + " %</b></p>" +
+      '<div class="lr-actions"><button type="button" class="btn btn-primary" data-st-go>' + T("Weiter üben") + '</button><button type="button" class="linkish" data-st-close>' + T("Schließen") + "</button></div></div>";
+  }
+  /* the table in the Ṣarf overview: row = stem, column = kind of exercise; cell(s, attr, title) draws one button */
+  var MENU_COLS = [["e", "Erkennen"], ["b", "Bilden"], ["u", "Übersetzen"], ["k", "Konjugieren"], ["", "Alles"]];
+  function menu(cell) {
+    var rows = [0].concat(STEMS.map(function (st) { return st.s; }));
+    return '<div class="sm-wrap"><table class="sm-table sm-st"><thead><tr><th scope="col">' + T("Stamm") + "</th>" +
+      MENU_COLS.map(function (c) { return '<th scope="col">' + esc(T(c[1])).replace("Übersetzen", "Über\u00ADsetzen").replace("Konjugieren", "Konju\u00ADgieren") + "</th>"; }).join("") + "</tr></thead><tbody>" +
+      rows.map(function (n) {
+        var head = n ? "<strong>" + ROMAN[n] + '</strong><span class="sm-ar" lang="ar" dir="rtl">' + esc(pattern(n, "past")) + "</span>" : "<strong>" + T("Alle") + "</strong><small>" + T("I–X") + "</small>";
+        return '<tr class="' + (n ? "" : "sm-all") + '"><th scope="row">' + head + "</th>" + MENU_COLS.map(function (c) {
+          var title = T("Die 10 Stämme") + " · " + (n ? T("Stamm {n}", { n: ROMAN[n] }) : T("alle Stämme")) + " · " + T(c[1]);
+          return "<td>" + cell(stats(ids(c[0], n)), 'data-st-cell="' + c[0] + "|" + n + '"', title) + "</td>";
+        }).join("") + "</tr>";
+      }).join("") +
+      '<tr class="sm-terms"><th scope="row" colspan="2"><strong>' + T("Fachbegriffe") + '</strong><span class="sm-ar" lang="ar" dir="rtl">الْمُصْطَلَحَاتُ</span></th><td colspan="' + (MENU_COLS.length - 1) + '">' +
+        cell(stats(ids("t", 0)), 'data-st-cell="t|0"', T("Fachbegriffe") + " · " + T("arabisch und deutsch")) + "</td></tr>" +
+      "</tbody></table></div>";
+  }
   function pane() {
-    var list = ids(state.part, state.stem), s = stats(list);
-    var html = "";
-    if (last) {
-      html += '<div class="panel learn-round"><h3>' + T("Runde geschafft: {n} von {m} richtig", { n: last.correct, m: last.answered }) + "</h3><p>" + esc(last.label) + ": <b>" + last.before.pct + " % → " + last.after.pct + " %</b></p>" +
-        '<div class="lr-actions"><button type="button" class="btn btn-primary" data-st-go>' + T("Weiter üben") + '</button><button type="button" class="linkish" data-st-close>' + T("Schließen") + "</button></div></div>";
-    }
-    html += '<div class="panel ar-irab-cta"><div><p class="eyebrow">' + T("Die 10 Stämme") + ' · <span lang="ar" dir="rtl">أَوْزَانُ الْفِعْلِ</span></p><h3>' + T("Stämme erkennen, bilden, übersetzen und konjugieren") + "</h3>" +
-      "<p>" + T("Die gesunden Verben in den Stämmen I–X mit Māḍī, Muḍāriʿ, Amr, Partizipien und Maṣdar. Die falschen Antworten sind dieselbe Wurzel in anderen Stämmen oder Formen – sie sehen sich sehr ähnlich.") + "</p>" +
-      '<div class="sarf-focus"><p class="step-label">' + T("Was möchtest du üben?") + '</p><div class="chips">' +
-      [["", "Alles"]].concat(PARTS).map(function (x) {
-        var n = ids(x[0], state.stem).length;
-        return '<button type="button" class="chip" data-st-part="' + x[0] + '" aria-pressed="' + (state.part === x[0]) + '">' + esc(T(x[1])) + '<span class="chip-count">' + n + "</span></button>";
-      }).join("") + "</div>" +
-      '<div class="chips st-stems">' + [0, 1, 2, 3, 4, 5, 6, 7, 8, 10].map(function (n) {
-        return '<button type="button" class="chip" data-st-stem="' + n + '" aria-pressed="' + (state.stem === n) + '">' + (n ? ROMAN[n] : T("alle Stämme")) + "</button>";
-      }).join("") + "</div></div>" +
-      '<div class="learn-stats"><span>' + T("<b>{n}</b> von {m} Aufgaben gelernt", { n: s.learned, m: s.total }) + "</span></div></div>" +
-      '<div class="ar-irab-actions"><button type="button" class="btn btn-primary" data-st-go>' + (s.learned ? T("Weiter üben") : T("Loslegen")) + " · " + s.pct + " %</button></div></div>";
+    var html = result();
     /* overview */
     html += '<section class="ar-block"><h3>' + T("Übersicht: die Muster") + ' <span lang="ar" dir="rtl" class="st-h-ar">الْأَوْزَانُ</span></h3>' +
       '<div class="ar-table-wrap" dir="rtl"><table class="ar-table st-over"><thead><tr><th>' + T("Stamm") + "</th>" + CATS.map(function (c) { return "<th>" + arw(c[1]) + "<small>" + esc(T(c[2])) + "</small></th>"; }).join("") + "</tr></thead><tbody>" +
@@ -432,13 +437,14 @@
     return '<div class="st-pane">' + html + "</div>";
   }
   function wire(body, rerender) {
-    $all("[data-st-part]", body).forEach(function (b) { b.addEventListener("click", function () { state.part = b.getAttribute("data-st-part"); remember(); rerender(); }); });
-    $all("[data-st-stem]", body).forEach(function (b) { b.addEventListener("click", function () { state.stem = +b.getAttribute("data-st-stem"); remember(); rerender(); }); });
+    $all("[data-st-cell]", body).forEach(function (b) {
+      b.addEventListener("click", function () { var p = b.getAttribute("data-st-cell").split("|"); state.part = p[0]; state.stem = +p[1]; remember(); start(); });
+    });
     $all("[data-st-go]", body).forEach(function (b) { b.addEventListener("click", start); });
     $all("[data-st-stemgo]", body).forEach(function (b) { b.addEventListener("click", function () { state.stem = +b.getAttribute("data-st-stemgo"); state.part = ""; remember(); start(); }); });
     $all("[data-st-close]", body).forEach(function (b) { b.addEventListener("click", function () { last = null; rerender(); }); });
     $all("[data-st-open]", body).forEach(function (d) { d.addEventListener("toggle", function () { if (d.open) state.open = +d.getAttribute("data-st-open"); else if (state.open === +d.getAttribute("data-st-open")) state.open = null; }); });
   }
 
-  window.FIQH_STAEMME = { pane: pane, wire: wire, form: form, make: make, VERBS: VERBS, build: build, ids: ids };
+  window.FIQH_STAEMME = { pane: pane, wire: wire, menu: menu, result: result, clear: function () { last = null; }, form: form, make: make, VERBS: VERBS, build: build, ids: ids };
 })();

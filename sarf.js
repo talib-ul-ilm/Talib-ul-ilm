@@ -287,23 +287,16 @@
   }
 
   /* ---------- learning (tab "Sarf" in Arabisch) ---------- */
-  var state = { verb: null, last: null, focus: "all", mode: "base" };
-  try { if (localStorage.getItem("fiqh:sarfmode") === "st") state.mode = "st"; } catch (e) {}
-  /* switch between the basic stem (Emsile tables) and the ten stems (staemme.js) */
-  function modeSwitch() {
-    if (!window.FIQH_STAEMME) return "";
-    return '<div class="ar-books sarf-mode" role="group" aria-label="Ṣarf">' +
-      '<button type="button" class="ar-book" data-sarf-mode="base" aria-pressed="' + (state.mode !== "st") + '">' + T("Grundstamm") + ' <span lang="ar" dir="rtl">الْمُجَرَّدُ</span></button>' +
-      '<button type="button" class="ar-book" data-sarf-mode="st" aria-pressed="' + (state.mode === "st") + '">' + T("Die 10 Stämme") + ' <span lang="ar" dir="rtl">الْأَوْزَانُ</span></button></div>';
-  }
+  /* view: "menu" (the overview tables), "verbs" (all verbs by Abwāb, then one verb) or "st" (the ten stems in detail) */
+  var state = { verb: null, last: null, focus: "all", view: "menu" };
   /* what to practise: all forms, or only one group (e.g. only the passive) */
   var FOCUS = [
-    ["all", "Alle Formen", function () { return true; }],
-    ["core", "Vergangenheit & Gegenwart", function (f) { return !!f.core; }],
-    ["passiv", "Nur Passiv", function (f) { return !!f.passive; }],
-    ["amr", "Befehl & Verbot", function (f) { return f.grp === "amr"; }],
-    ["neg", "Verneinung (lā, lam, lan)", function (f) { return f.grp === "neg"; }],
-    ["part", "Partizipien", function (f) { return f.rows === "n"; }]
+    ["all", "Alle Formen", function () { return true; }, "جَمِيعُ الصِّيَغِ"],
+    ["core", "Vergangenheit & Gegenwart", function (f) { return !!f.core; }, "الْمَاضِي وَالْمُضَارِعُ"],
+    ["passiv", "Nur Passiv", function (f) { return !!f.passive; }, "الْمَبْنِيُّ لِلْمَجْهُولِ"],
+    ["amr", "Befehl & Verbot", function (f) { return f.grp === "amr"; }, "الْأَمْرُ وَالنَّهْيُ"],
+    ["neg", "Verneinung (lā, lam, lan)", function (f) { return f.grp === "neg"; }, "النَّفْيُ"],
+    ["part", "Partizipien", function (f) { return f.rows === "n"; }, "اسْمُ الْفَاعِلِ وَالْمَفْعُولِ"]
   ];
   try { var fsaved = localStorage.getItem("fiqh:sarffocus"); if (fsaved && FOCUS.some(function (x) { return x[0] === fsaved; })) state.focus = fsaved; } catch (e) {}
   function focusedBy(x) { return TABLES.filter(function (t) { return x[2](t.f); }); }
@@ -370,31 +363,57 @@
         block(pass, persons, pl) : "") +
       '<h4 class="sarf-sub">' + T("Partizipien") + "</h4>" + block(nouns, [0, 1, 2, 3, 4, 5], function (i) { return NOUN_ROWS[i]; });
   }
-  function pane() {
-    var all = stats(TABLES), core = stats(TABLES.filter(function (t) { return t.f.core; })), fs = stats(focused());
-    var v = state.verb && BY_ID[state.verb];
-    if (state.mode === "st" && window.FIQH_STAEMME) return '<div class="sarf-pane">' + modeSwitch() + window.FIQH_STAEMME.pane() + "</div>";
-    var html = '<div class="sarf-pane">' + modeSwitch();
-    html += kResult();
+  /* one clickable cell of the overview tables: percent, bar, learned/total */
+  function cellState(s) { return s.pct === 100 ? "done" : s.learned + s.almost + s.wrong ? "busy" : "new"; }
+  function cellBtn(s, attr, title) {
+    var st = cellState(s);
+    return '<button type="button" class="sm-cell sm-' + st + '" ' + attr + ' title="' + esc(title) + '" aria-label="' + esc(title + ": " + s.pct + " %") + '">' +
+      "<b>" + (st === "done" ? "✓" : s.pct + " %") + "</b>" + bar(s) + "<small>" + s.learned + "/" + s.total + "</small></button>";
+  }
+  function results() {
+    var html = kResult();
     if (state.last) {
       var r = state.last;
       html += '<div class="panel learn-round"><h3>' + T(r.n === 1 ? "{p} von {n} Tabelle fehlerfrei" : "{p} von {n} Tabellen fehlerfrei", { p: r.perfect, n: r.n }) + "</h3>" +
         "<p>" + (state.focus === "all" ? T("Sarf gesamt:") : esc(T(focusOf()[1])) + ":") + " <b>" + r.before.pct + " % → " + r.after.pct + " %</b></p>" +
         '<div class="lr-actions"><button type="button" class="btn btn-primary" data-sarf-next>' + T("Weiter üben") + '</button><button type="button" class="linkish" data-sarf-close>' + T("Schließen") + "</button></div></div>";
     }
-    if (!v) {
-      html += '<div class="panel ar-irab-cta"><div><p class="eyebrow">Sarf · صَرْف</p><h3>' + T("Verben konjugieren wie in der Emsile") + "</h3>" +
-        "<p>" + T("{v} Verben aus allen sechs Abwāb, je bis zu {f} Formen: Vergangenheit und Gegenwart, Befehl, Verbot, Verneinung mit lā, lam und lan – jeweils aktiv und passiv –, Partizip Aktiv und Passiv.", { v: VERBS.length, f: FORMS.length }) + " " +
-        T("Eine Tabelle ist gelernt, wenn du sie fehlerfrei ordnest – nach einem Fehler zweimal hintereinander.") + "</p>" +
-        '<div class="learn-stats"><span>' + T("<b>{n}</b> von {m} Tabellen gelernt", { n: all.learned, m: all.total }) + "</span><span>" + T("<b>{n} %</b> Vergangenheit &amp; Gegenwart", { n: core.pct }) + "</span></div></div>" +
-        '<div class="sarf-focus"><p class="step-label">' + T("Was möchtest du üben?") + '</p><div class="chips">' + FOCUS.map(function (x) {
-          var n = focusedBy(x).length;
-          return '<button type="button" class="chip" data-sarf-focus="' + x[0] + '" aria-pressed="' + (state.focus === x[0]) + '">' + esc(T(x[1])) + '<span class="chip-count">' + n + "</span></button>";
-        }).join("") + "</div></div>" +
-        '<div class="ar-irab-actions"><button type="button" class="btn btn-primary" data-sarf-next>' + (fs.learned ? T("Weiter üben") : T("Loslegen")) +
-          (state.focus === "all" ? "" : " · " + esc(T(focusOf()[1]))) + " · " + fs.pct + " %</button></div></div>";
-      html += kCard(null);
-      html += ABWAB.map(function (b) {
+    if (window.FIQH_STAEMME) html += window.FIQH_STAEMME.result();
+    return html;
+  }
+  /* the overview: what to practise, as tables – a tap on a cell starts exactly that */
+  function menu() {
+    var html = results();
+    html += '<section class="panel sm-sec"><div class="sm-head"><p class="eyebrow">' + T("Grundstamm") + ' · <span lang="ar" dir="rtl">الثُّلَاثِيُّ الْمُجَرَّدُ</span></p>' +
+      "<h3>" + T("Verben konjugieren wie in der Emsile") + "</h3>" +
+      '<p class="sm-note">' + T("{v} Verben aus allen sechs Abwāb. Tippe auf ein Feld, um genau das zu üben.", { v: VERBS.length }) + "</p></div>" +
+      '<div class="sm-wrap"><table class="sm-table sm-base"><thead><tr><th scope="col">' + T("Bereich") + "</th>" +
+      '<th scope="col">' + T("Tabellen ordnen") + ' <span lang="ar" dir="rtl">الْجَدْوَلُ</span></th>' +
+      '<th scope="col">' + T("Selbst konjugieren") + ' <span lang="ar" dir="rtl">التَّصْرِيفُ</span></th></tr></thead><tbody>' +
+      FOCUS.map(function (x) {
+        var ts = focusedBy(x), cells = [];
+        ts.forEach(function (t) { rowIdx(t.f).forEach(function (i) { cells.push({ id: kid(t.v, t.f, i) }); }); });
+        return '<tr><th scope="row"><strong>' + esc(T(x[1])) + '</strong><span class="sm-ar" lang="ar" dir="rtl">' + esc(x[3]) + "</span>" +
+          "<small>" + T("{n} Tabellen", { n: ts.length }) + "</small></th>" +
+          "<td>" + cellBtn(stats(ts), 'data-sarf-cell="t|' + x[0] + '"', T("Tabellen ordnen") + " · " + T(x[1])) + "</td>" +
+          "<td>" + cellBtn(kStats(cells), 'data-sarf-cell="k|' + x[0] + '"', T("Selbst konjugieren") + " · " + T(x[1])) + "</td></tr>";
+      }).join("") + "</tbody></table></div>" +
+      '<dl class="sm-legend"><div><dt>' + T("Tabellen ordnen") + "</dt><dd>" + T("Die Formen eines Verbs in die richtige Zeile der Tabelle setzen.") + "</dd></div>" +
+      "<div><dt>" + T("Selbst konjugieren") + "</dt><dd>" + T("Das Verb in der Grundform und eine Aufgabe – von vier sehr ähnlichen Formen ist nur eine richtig.") + "</dd></div></dl>" +
+      '<button type="button" class="sm-link" data-sarf-view="verbs">' + T("Nach Verben üben: alle {v} Verben nach Abwāb", { v: VERBS.length }) + " ›</button></section>";
+    if (window.FIQH_STAEMME) {
+      html += '<section class="panel sm-sec"><div class="sm-head"><p class="eyebrow">' + T("Die 10 Stämme") + ' · <span lang="ar" dir="rtl">أَوْزَانُ الْفِعْلِ</span></p>' +
+        "<h3>" + T("Stämme erkennen, bilden, übersetzen und konjugieren") + "</h3>" +
+        '<p class="sm-note">' + T("Zeile = Stamm, Spalte = Übungsart. Tippe auf ein Feld, um genau das zu üben.") + "</p></div>" +
+        window.FIQH_STAEMME.menu(cellBtn) +
+        '<button type="button" class="sm-link" data-sarf-view="st">' + T("Muster, Stämme einzeln und Fachbegriffe ansehen") + " ›</button></section>";
+    }
+    return html;
+  }
+  function verbList() {
+    return '<button type="button" class="linkish ar-back" data-sarf-view="menu">← ' + T("Ṣarf-Übersicht") + "</button>" + results() +
+      '<p class="step-label">' + T("Alle Verben nach Abwāb") + "</p>" +
+      ABWAB.map(function (b) {
         var vs = VERBS.filter(function (x) { return x.bab === b; });
         return '<section class="lg"><h3 class="lg-head"><span>Bāb ' + b.n + ' <span lang="ar" dir="rtl" class="sarf-bab">' + esc(b.model) + "</span></span><small>" + esc(b.w) + "</small></h3>" +
           '<ol class="lt-list ar-lessons">' + vs.map(function (x) {
@@ -407,46 +426,56 @@
               '<span class="lt-pct">' + (st === "done" ? "✓" : s.pct + " %") + "</span></button></li>";
           }).join("") + "</ol></section>";
       }).join("");
-    } else {
-      var ts = TABLES.filter(function (t) { return t.v === v; });
-      html += '<div class="ar-lesson-view"><button type="button" class="linkish ar-back" data-sarf-back>← ' + T("Alle Verben") + "</button>" +
-        '<div class="panel sarf-verb-head"><h3><span lang="ar" dir="rtl" class="sarf-verb">' + esc(v.past) + " " + esc(v.pres) + "</span> " + esc(T(v.de)) + "</h3>" +
-        "<p>Bāb " + v.bab.n + ' <span lang="ar" dir="rtl">' + esc(v.bab.w) + "</span> · " + T("wie") + ' <span lang="ar" dir="rtl">' + esc(v.bab.model) + "</span>" + (v.t ? "" : " · " + (v.pass ? T("intransitiv: Passiv nur mit Präposition, z. B. {w}", { w: FORMS[2].make(v, 0) }) : T("Bāb 5 (Eigenschaft), daher ohne Passiv"))) + "</p>" +
-        '<div class="ar-parts">' + ts.map(function (t) {
-          var l = lv(t), tb = tableBar(t);
-          return '<button type="button" class="ar-part' + (l === 2 ? " is-done" : "") + '" data-sarf-table="' + t.id + '"><strong>' + esc(T(t.f.de)) + "</strong>" + tb.bar +
-            "<small>" + tb.text + "</small></button>";
-        }).join("") + "</div>" +
-        '<div class="lr-actions"><button type="button" class="btn btn-primary" data-sarf-verb-all>' + (state.focus !== "all" && focused(ts).length ? T("Offene Tabellen üben: {f}", { f: T(focusOf()[1]) }) : T("Alle offenen Tabellen üben")) + "</button></div></div>" +
-        kCard(v.id) +
-        '<section class="ar-block"><h3>' + T("Die ganze Tabelle") + "</h3>" + fullTable(v) + "</section></div>";
-    }
-    return html + "</div>";
+  }
+  function verbView(v) {
+    var ts = TABLES.filter(function (t) { return t.v === v; });
+    return results() + '<div class="ar-lesson-view"><button type="button" class="linkish ar-back" data-sarf-back>← ' + T("Alle Verben") + "</button>" +
+      '<div class="panel sarf-verb-head"><h3><span lang="ar" dir="rtl" class="sarf-verb">' + esc(v.past) + " " + esc(v.pres) + "</span> " + esc(T(v.de)) + "</h3>" +
+      "<p>Bāb " + v.bab.n + ' <span lang="ar" dir="rtl">' + esc(v.bab.w) + "</span> · " + T("wie") + ' <span lang="ar" dir="rtl">' + esc(v.bab.model) + "</span>" + (v.t ? "" : " · " + (v.pass ? T("intransitiv: Passiv nur mit Präposition, z. B. {w}", { w: FORMS[2].make(v, 0) }) : T("Bāb 5 (Eigenschaft), daher ohne Passiv"))) + "</p>" +
+      '<div class="ar-parts">' + ts.map(function (t) {
+        var l = lv(t), tb = tableBar(t);
+        return '<button type="button" class="ar-part' + (l === 2 ? " is-done" : "") + '" data-sarf-table="' + t.id + '"><strong>' + esc(T(t.f.de)) + "</strong>" + tb.bar +
+          "<small>" + tb.text + "</small></button>";
+      }).join("") + "</div>" +
+      '<div class="lr-actions"><button type="button" class="btn btn-primary" data-sarf-verb-all>' + (state.focus !== "all" && focused(ts).length ? T("Offene Tabellen üben: {f}", { f: T(focusOf()[1]) }) : T("Alle offenen Tabellen üben")) + "</button></div></div>" +
+      kCard(v.id) +
+      '<section class="ar-block"><h3>' + T("Die ganze Tabelle") + "</h3>" + fullTable(v) + "</section></div>";
+  }
+  function pane() {
+    var v = state.verb && BY_ID[state.verb], body;
+    if (state.view === "st" && window.FIQH_STAEMME) body = '<button type="button" class="linkish ar-back" data-sarf-view="menu">← ' + T("Ṣarf-Übersicht") + "</button>" + window.FIQH_STAEMME.pane();
+    else if (state.view === "verbs") body = v ? verbView(v) : verbList();
+    else body = menu();
+    return '<div class="sarf-pane">' + body + "</div>";
+  }
+  function startTables() {
+    state.last = null;
+    var list = nextTables(focused(), 3);
+    if (!list.length) list = APP.shuffle(focused()).slice(0, 3);   // everything learned: repeat three
+    learnTables(list, state.focus === "all" ? "Sarf" : "Sarf · " + T(focusOf()[1]), true);
   }
   function wire(body, rerender) {
-    $all("[data-sarf-mode]", body).forEach(function (b) {
+    $all("[data-sarf-view]", body).forEach(function (b) {
+      b.addEventListener("click", function () { state.view = b.getAttribute("data-sarf-view"); state.verb = null; rerender(); window.scrollTo(0, 0); });
+    });
+    $all("[data-sarf-cell]", body).forEach(function (b) {
       b.addEventListener("click", function () {
-        state.mode = b.getAttribute("data-sarf-mode");
-        try { localStorage.setItem("fiqh:sarfmode", state.mode); } catch (e) {}
-        rerender();
+        var p = b.getAttribute("data-sarf-cell").split("|");
+        state.focus = p[1];
+        try { localStorage.setItem("fiqh:sarffocus", state.focus); } catch (e) {}
+        kLast = null; state.last = null;
+        if (window.FIQH_STAEMME) window.FIQH_STAEMME.clear();   // only the result of the newest round stays
+        if (p[0] === "k") kStart(null); else startTables();
       });
     });
-    if (state.mode === "st" && window.FIQH_STAEMME) { window.FIQH_STAEMME.wire(body, rerender); return; }
+    $all("[data-st-cell]", body).forEach(function (b) { b.addEventListener("click", function () { kLast = null; state.last = null; }); });
+    if (window.FIQH_STAEMME) window.FIQH_STAEMME.wire(body, rerender);
     $all("[data-sarf-verb]", body).forEach(function (b) {
-      b.addEventListener("click", function () { state.verb = b.getAttribute("data-sarf-verb"); rerender(); });
+      b.addEventListener("click", function () { state.verb = b.getAttribute("data-sarf-verb"); rerender(); window.scrollTo(0, 0); });
     });
     var back = $("[data-sarf-back]", body);
     if (back) back.addEventListener("click", function () { state.verb = null; rerender(); });
-    $all("[data-sarf-next]", body).forEach(function (b) {
-      b.addEventListener("click", function () { state.last = null; learnTables(nextTables(focused(), 3), state.focus === "all" ? "Sarf" : "Sarf · " + T(focusOf()[1]), true); });
-    });
-    $all("[data-sarf-focus]", body).forEach(function (b) {
-      b.addEventListener("click", function () {
-        state.focus = b.getAttribute("data-sarf-focus");
-        try { localStorage.setItem("fiqh:sarffocus", state.focus); } catch (e) {}
-        rerender();
-      });
-    });
+    $all("[data-sarf-next]", body).forEach(function (b) { b.addEventListener("click", startTables); });
     $all("[data-sarf-k]", body).forEach(function (b) {
       b.addEventListener("click", function () { kStart(b.getAttribute("data-sarf-k") || null); });
     });

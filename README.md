@@ -115,7 +115,11 @@ Wo die Inhalte stehen:
 
 Befehl und Verbot stehen in der Tabelle für alle 14 Personen wie in der Emsile: 2. Person اُنْصُرْ, 3. und 1. Person mit Lām al-amr لِيَنْصُرْ / لِأَنْصُرْ; Verbot لَا + Jussiv für alle.
 
-Im Sarf-Bereich wählt man über „Was möchtest du üben?“, welche Tabellen „Weiter üben“ nimmt: alle Formen, Vergangenheit & Gegenwart, **nur Passiv** (alle Passivformen, auch der unpersönliche Passiv intransitiver Verben), Befehl & Verbot, Verneinung (lā, lam, lan) oder Partizipien (`FOCUS` in `sarf.js`, gemerkt in `fiqh:sarffocus`). Prozentzahl und Rundenergebnis beziehen sich dann auf diese Auswahl; in der Ansicht eines Verbs übt „Offene Tabellen üben“ ebenfalls nur die gewählten Formen.
+**Die Ṣarf-Übersicht ist eine Tabelle zum Antippen** (`menu()` in `sarf.js`, CSS `.sm-*`). Jede Zelle zeigt Prozent, Balken und „gelernt/gesamt“ und startet genau diese Übung:
+- **Grundstamm · الثُّلَاثِيُّ الْمُجَرَّدُ**: Die Zeilen sind die Bereiche, jeweils deutsch und arabisch: alle Formen (جَمِيعُ الصِّيَغِ), Vergangenheit & Gegenwart, **nur Passiv** (الْمَبْنِيُّ لِلْمَجْهُولِ, auch der unpersönliche Passiv intransitiver Verben), Befehl & Verbot, Verneinung (lā, lam, lan) und Partizipien. Die Spalten sind „Tabellen ordnen“ (الْجَدْوَلُ) und „Selbst konjugieren“ (التَّصْرِيفُ). Ein Klick setzt die Auswahl (`FOCUS`, gemerkt in `fiqh:sarffocus`) und startet. Prozentzahl und Rundenergebnis beziehen sich dann auf diese Auswahl. Darunter führt „Nach Verben üben“ zur Liste der 47 Verben nach Abwāb (`state.view = "verbs"`). In der Ansicht eines Verbs übt „Offene Tabellen üben“ nur die gewählten Formen.
+- **Die 10 Stämme · أَوْزَانُ الْفِعْلِ**: Die Zeilen sind „Alle“ und die Stämme I–X mit ihrem Muster (فَعَّلَ, أَفْعَلَ …). Die Spalten sind Erkennen, Bilden, Übersetzen, Konjugieren und Alles. Eine eigene Zeile gibt es für die Fachbegriffe (`FIQH_STAEMME.menu`). Darunter öffnet „Muster, Stämme einzeln und Fachbegriffe ansehen“ die Erklärseite (`state.view = "st"`).
+
+Rundenergebnisse stehen oben in der Übersicht.
 
 ## Arabisch: Übersetzen
 
@@ -172,14 +176,14 @@ Format wie `grammatik-plus.js`: `a[0]` ist richtig, `w` gibt für jede falsche A
 
 **Nach Plural-Muster filtern**: In der Vokabelliste (Reiter Vokabeln) gibt es neben der Suche das Auswahlfeld „Plural-Muster“. Zur Wahl stehen „alle Wörter“, „nur Wörter mit Plural“ oder ein Muster wie أَفْعَال, فِعَال, فُعُول, مَفَاعِل oder der gesunde Plural auf ـُونَ / ـَاتٌ. Jedes Muster steht mit zwei Beispielen und der Anzahl im Feld. In der Liste steht das Muster klein unter jedem Plural. `waznOf` in arabic.js erkennt es selbst: Jedes Muster in `WAZN` ist mit ف ع ل geschrieben und wird zu einem regulären Ausdruck, in dem die Wurzelbuchstaben beliebig sind. Ein Sukūn darf fehlen, Kasusendung und Artikel werden entfernt, und Schadda und Vokal werden in eine Reihenfolge gebracht. Formen mit schwachen Wurzeln, die man so nicht erkennt (أَيْدٍ, قُضَاةٌ, أَيَّامٌ …), stehen in `WAZN_OF`. Nur Kollektive wie بَيْضٌ und دَجَاجٌ bleiben unter „andere Muster“.
 
-**Ṣarf: Die 10 Stämme** (`staemme.js`, `FIQH_STAEMME`): Im Ṣarf-Reiter schaltet „Grundstamm | Die 10 Stämme“ um (`fiqh:sarfmode`). Der Bereich enthält:
+**Ṣarf: Die 10 Stämme** (`staemme.js`, `FIQH_STAEMME`): Ein Klick in der Ṣarf-Übersicht startet eine Übung (Tabelle Stamm × Übungsart, siehe oben). Die Erklärseite enthält:
 - eine Übersicht der Muster I–X: الْمَاضِي, الْمُضَارِعُ, الْأَمْرُ, اسْمُ الْفَاعِلِ, اسْمُ الْمَفْعُولِ, الْمَصْدَرُ, jeweils arabisch mit dem deutschen Namen, von rechts nach links;
 - jeden Stamm einzeln: was er hinzufügt (z. B. التَّضْعِيفُ), was er bedeutet (التَّعْدِيَةُ, الْمُشَارَكَةُ, الْمُطَاوَعَةُ, الطَّلَبُ …), 3 Beispielverben mit allen sechs Formen und deutscher Übersetzung und die ganze Konjugation (Māḍī, Muḍāriʿ, Amr für alle Personen);
 - 21 Fachbegriffe arabisch und deutsch.
 
 Alle Formen bildet `make`/`form` nach Regeln aus den drei Radikalen. Es sind nur gesunde Verben, ohne Angleichung in Stamm VIII. Beim Grundstamm stehen der Vokal und der Maṣdar beim Verb.
 
-Es gibt 1401 Übungen (`ar-st-…`), auswählbar nach Art und Stamm:
+Es gibt 1401 Übungen (`ar-st-…`), auswählbar nach Art und Stamm (Zelle der Übersicht, gemerkt in `fiqh:staemme`):
 - Stamm erkennen: Wort → Stamm und Form;
 - Formen bilden: Wurzel + Stamm + Form → Wort;
 - Übersetzen;
@@ -192,7 +196,7 @@ Die falschen Antworten sind dieselbe Wurzel in anderen Stämmen oder Formen, nac
 - zwei echte Formen desselben Verbs mit dem kleinsten Abstand in Buchstaben und Vokalen (andere Person derselben Form, dieselbe Person einer Nachbarform, aktiv ↔ passiv), z. B. لَنْ يَنْصُرُوا und لَمْ تَنْصُرُوا;
 - eine Form mit genau einem falschen Vokal, die es nicht gibt (لَنْ تَنِصُرُوا).
 
-„Warum falsch?“ benennt jede echte Form (Form und Person) und sagt bei der erfundenen, dass ein Vokal falsch ist. Lerneinheit ist eine Zelle der Tabelle (`ar-sk-<Verb>-<Form>-<Zeile>`), zusammen 9152. Der Trainer achtet auf die Auswahl „Was möchtest du üben?“ (z. B. „Nur Passiv“). Es gibt ihn für alle Verben (Karte auf der Ṣarf-Startseite) und für ein einzelnes Verb (in der Verbansicht). Die Runden laufen ohne Unterbrechung; ein Sprachwechsel setzt die Runde fort (`APP.onResume("sarf-k")`).
+„Warum falsch?“ benennt jede echte Form (Form und Person) und sagt bei der erfundenen, dass ein Vokal falsch ist. Lerneinheit ist eine Zelle der Tabelle (`ar-sk-<Verb>-<Form>-<Zeile>`), zusammen 9152. Der Trainer achtet auf den gewählten Bereich (z. B. „Nur Passiv“). Es gibt ihn für alle Verben (Spalte „Selbst konjugieren“ der Ṣarf-Übersicht) und für ein einzelnes Verb (in der Verbansicht). Die Runden laufen ohne Unterbrechung; ein Sprachwechsel setzt die Runde fort (`APP.onResume("sarf-k")`).
 
 **Ṣarf-Quiz arabisch und deutsch**: Die Ṣarf-Fragen im Quiz (`quizQuestions` in sarf.js) nennen die Form mit ihrem arabischen Namen und dem deutschen in Klammern, dazu die Person auf Arabisch und Deutsch, z. B. „اسْمُ الْمَفْعُولِ (Partizip Passiv) · مُثَنًّى مُذَكَّرٌ (Dual m.)“ oder „Wie lautet الْفِعْلُ الْمَاضِي الْمَعْلُومُ (Vergangenheit) für هُوَ (er)?“. Die Kennungen (`ar-sq-…`) hängen nicht am Text.
 
