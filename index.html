@@ -1162,9 +1162,49 @@ bdi[lang="ar"], .ar-in { display: inline-block; max-width: 100%; vertical-align:
 .ar-juz-ar { font-size: 1.3rem; }
 .ar-juz-de { font-weight: 600; }
 .ar-juz .ar-table-wrap { margin: 0 10px 12px; }
-.sarf-mode { margin-top: 0; } .sarf-mode span[lang="ar"] { font-family: var(--arabic); font-weight: 400; }
 .st-pane { display: grid; gap: 14px; }
-.st-stems { margin-top: 8px; }
+/* Ṣarf overview: tables whose cells start exactly that exercise */
+.sm-sec { display: grid; gap: 12px; padding: 16px 18px; }
+.sm-head { display: grid; gap: 4px; } .sm-head h3 { margin: 0; font: 600 1.25rem/1.2 var(--display); } .sm-head p { margin: 0; }
+.sm-head .eyebrow span[lang="ar"] { font: 400 1.05em var(--arabic); text-transform: none; letter-spacing: 0; }
+.sm-note { color: var(--muted); font-size: .92rem; }
+.sm-wrap { overflow-x: auto; margin: 0 -4px; }
+.sm-table { width: 100%; border-collapse: separate; border-spacing: 4px; table-layout: fixed; }
+.sm-table thead th { font-size: .74rem; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); text-align: center; padding: 2px 2px 4px; line-height: 1.25; vertical-align: bottom; }
+.sm-table thead th:first-child { text-align: left; }
+.sm-table thead th span[lang="ar"] { display: block; font: 400 1rem/1.4 var(--arabic); text-transform: none; letter-spacing: 0; color: var(--primary); }
+.sm-table tbody th { text-align: left; font-weight: 400; padding: 6px 8px; background: var(--surface-2); border-radius: 8px; line-height: 1.25; }
+.sm-table tbody th strong { display: block; font-weight: 600; }
+.sm-table tbody th small { display: block; color: var(--muted); font-size: .76rem; }
+.sm-ar { display: block; font: 400 1.05rem/1.5 var(--arabic); color: var(--primary); }
+.sm-base th:first-child { width: 42%; } .sm-st th:first-child { width: 4.6em; }
+.sm-table td { padding: 0; }
+.sm-cell { width: 100%; min-height: 58px; display: grid; gap: 4px; align-content: center; justify-items: center; padding: 8px 6px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); color: var(--ink); font: inherit; cursor: pointer; transition: border-color .15s, background .15s, transform .1s; }
+.sm-cell:hover { border-color: var(--primary); background: var(--primary-soft); }
+.sm-cell:active { transform: scale(.97); }
+.sm-cell:focus-visible { outline: 2px solid var(--primary); outline-offset: 1px; }
+.sm-cell b { font-size: 1rem; font-variant-numeric: tabular-nums; }
+.sm-cell small { color: var(--muted); font-size: .72rem; font-variant-numeric: tabular-nums; }
+.sm-cell .lbar { width: 100%; height: 5px; }
+.sm-cell.sm-busy { background: var(--accent-soft); border-color: transparent; }
+.sm-cell.sm-done { background: var(--good-soft); border-color: transparent; } .sm-cell.sm-done b { color: var(--good); }
+.sm-st tr.sm-all th { background: var(--primary-soft); }
+.sm-st .sm-cell { min-height: 52px; padding: 6px 3px; }
+.sm-terms .sm-cell { grid-auto-flow: column; justify-content: center; gap: 12px; } .sm-terms .sm-cell .lbar { width: 90px; }
+.sm-st thead th { text-transform: none; letter-spacing: 0; font-size: .8rem; hyphens: manual; }
+.sm-legend { margin: 0; display: grid; gap: 4px; font-size: .86rem; color: var(--muted); } .sm-legend div { display: flex; gap: 6px; flex-wrap: wrap; }
+.sm-legend dt { font-weight: 600; color: var(--ink); } .sm-legend dt::after { content: ":"; } .sm-legend dd { margin: 0; }
+.sm-link { justify-self: start; background: none; border: 0; padding: 4px 0; color: var(--primary); font: 600 .95rem var(--body); cursor: pointer; text-align: left; }
+.sm-link:hover { text-decoration: underline; }
+@media (max-width: 480px) {
+  .sm-sec { padding: 14px 12px; }
+  .sm-st .sm-cell small { display: none; }
+  .sm-st .sm-cell b { font-size: .86rem; }
+  .sm-st thead th { font-size: .7rem; }
+  .sm-terms .sm-cell .lbar { width: 60px; }
+  .sm-table tbody th { padding: 5px 6px; }
+  .sm-st .sm-ar { font-size: .92rem; }
+}
 .st-w { font: 400 1.25rem/1.5 var(--arabic); white-space: nowrap; }
 .st-de { display: block; color: var(--muted); font-size: .78rem; line-height: 1.3; }
 .st-none { color: var(--muted); } .st-line { display: block; }
