@@ -501,15 +501,16 @@
   }
 
   /* ---------- state ---------- */
-  var state = { tab: "lektionen", lesson: null, filter: "", wazn: "", book: 1 };
+  var state = { tab: "lektionen", lesson: null, filter: "", wazn: "", book: 1, voc: "madina" };
   try {
     var saved = JSON.parse(localStorage.getItem("fiqh:arabic") || "null");
     if (saved && saved.tab) state.tab = saved.tab;
     if (saved && saved.book === 2 && BOOKS[2].length) state.book = 2;
+    if (saved && saved.voc === "juz" && window.JUZ_AMMA) state.voc = "juz";
     /* the open lesson survives a reload (e.g. switching the language) */
     if (saved && saved.lesson && BY_ID[saved.lesson] && bookOf(BY_ID[saved.lesson]) === state.book) state.lesson = saved.lesson;
   } catch (e) {}
-  function remember() { try { localStorage.setItem("fiqh:arabic", JSON.stringify({ tab: state.tab, book: state.book, lesson: state.lesson })); } catch (e) {} }
+  function remember() { try { localStorage.setItem("fiqh:arabic", JSON.stringify({ tab: state.tab, book: state.book, lesson: state.lesson, voc: state.voc })); } catch (e) {} }
   function lessons() { return BOOKS[state.book]; }
   function bookQs() { return QS.filter(function (q) { return qBook(q) === state.book; }); }
   function irabList() { return state.book === 2 ? IRAB2 : ALL_IRAB; }
@@ -1001,7 +1002,40 @@
   function waznName(k) {
     return k === "un" ? T("gesunder Plural m. (ـُونَ)") : k === "at" ? T("gesunder Plural f. (ـَاتٌ)") : k === "x" ? T("andere Muster") : k;
   }
+  /* Vokabeln: Madina-Buch or Dschuz ʿAmma (quran/juz-amma.js) */
+  var JUZ = window.JUZ_AMMA || null;
+  function vocSwitch() {
+    if (!JUZ) return "";
+    return '<div class="segmented ar-voc-seg" role="group" aria-label="' + T("Vokabeln aus") + '">' +
+      '<button type="button" data-ar-voc="madina" aria-pressed="' + (state.voc !== "juz") + '">' + T("Madina-Buch") + "</button>" +
+      '<button type="button" data-ar-voc="juz" aria-pressed="' + (state.voc === "juz") + '">' + T("Dschuz ʿAmma") + ' <span lang="ar" dir="rtl">جُزْءُ عَمَّ</span></button></div>';
+  }
+  function juzTable(list, withSura) {
+    return '<div class="ar-table-wrap"><table class="ar-table ar-vocab"><thead><tr><th>' + T("Arabisch") + "</th><th>" + T("Bedeutung") + "</th><th>" + (withSura ? T("Sure") : T("Vers")) + "</th></tr></thead><tbody>" +
+      list.map(function (r) {
+        return "<tr><td>" + ar(r.w[0], "ar-word") + "</td><td>" + esc(r.w[1]) + '</td><td class="ar-lek">' + (withSura ? r.s.n + ":" : "") + r.w[2] + "</td></tr>";
+      }).join("") + "</tbody></table></div>";
+  }
+  function juzPane() {
+    var all = [];
+    JUZ.forEach(function (s) { s.vocab.forEach(function (w) { all.push({ s: s, w: w }); }); });
+    var f = fold(state.filter.trim());
+    var head = vocSwitch() + '<div class="ar-vocab-head"><form class="search" role="search" data-ar-search><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>' +
+      '<input id="ar-filter" type="search" dir="auto" autocomplete="off" aria-label="' + T("Vokabeln durchsuchen") + '" placeholder="' + T("Suchen: Morgen, فجر, 89 …") + '" value="' + esc(state.filter) + '"></form></div>';
+    if (f) {
+      var hit = all.filter(function (r) { return fold(r.w[0] + " " + r.w[1] + " " + r.s.ar + " " + r.s.de).indexOf(f) !== -1 || String(r.s.n) === f; });
+      return '<div class="ar-vocab-pane">' + head + '<p class="ar-count">' + T("{n} von {m} Vokabeln aus Dschuz ʿAmma", { n: hit.length, m: all.length }) + "</p>" + juzTable(hit, true) + "</div>";
+    }
+    return '<div class="ar-vocab-pane">' + head +
+      '<p class="ar-count">' + T("{n} Vokabeln aus den {m} Suren von Dschuz ʿAmma (78–114), in der Reihenfolge der Verse. Die Bedeutung richtet sich nach dem Zusammenhang im Vers.", { n: all.length, m: JUZ.length }) + "</p>" +
+      JUZ.map(function (s) {
+        return '<details class="ar-juz"><summary><span class="ar-juz-n">' + s.n + '</span> <span class="ar-juz-ar" lang="ar" dir="rtl">' + esc(s.ar) + "</span> " +
+          '<span class="ar-juz-de">' + esc(T(s.de)) + "</span> <small>" + T("{n} Wörter", { n: s.vocab.length }) + "</small></summary>" +
+          juzTable(s.vocab.map(function (w) { return { s: s, w: w }; }), false) + "</details>";
+      }).join("") + "</div>";
+  }
   function vocabPane() {
+    if (JUZ && state.voc === "juz") return juzPane();
     var rows = [];
     lessons().forEach(function (l) { l.vocab.forEach(function (v) { rows.push([v[0], v[1], v[2], l.n]); }); });
     var f = fold(state.filter.trim());
@@ -1025,7 +1059,7 @@
           (k === "x" ? "" : " – " + esc(groups[k].ex.join("، "))) + " (" + groups[k].n + ")</option>";
       }).join("") + "</select></label>";
     var vs = stats(bookQs().filter(function (q) { return /^ar-[vdp]-/.test(q._lid); }));
-    return '<div class="ar-vocab-pane"><div class="ar-vocab-head">' +
+    return '<div class="ar-vocab-pane">' + vocSwitch() + '<div class="ar-vocab-head">' +
       '<form class="search" role="search" data-ar-search><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>' +
       '<input id="ar-filter" type="search" dir="auto" autocomplete="off" aria-label="' + T("Vokabeln durchsuchen") + '" placeholder="' + T("Suchen: Haus, بيت …") + '" value="' + esc(state.filter) + '"></form>' +
       sel + '<button type="button" class="btn btn-primary" data-ar-vocab-train>Vokabeltrainer · ' + vs.pct + " %</button></div>" +
@@ -1153,6 +1187,9 @@
       });
       $("[data-ar-search]", body).addEventListener("submit", function (e) { e.preventDefault(); });
     }
+    $all("[data-ar-voc]", body).forEach(function (b) {
+      b.addEventListener("click", function () { state.voc = b.getAttribute("data-ar-voc"); state.filter = ""; render(); });
+    });
     var wz = $("#ar-wazn", body);
     if (wz) wz.addEventListener("change", function () { state.wazn = wz.value; render(); var n = $("#ar-wazn"); if (n) n.focus(); });
     var vt = $("[data-ar-vocab-train]", body);
