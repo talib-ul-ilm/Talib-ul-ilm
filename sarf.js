@@ -460,6 +460,9 @@
       return out;
     }
     function label(f, i) { var r = rowLabel(f, i); return r[0] + " (" + T(r[1]) + ")"; }
+    /* Arabic and German together: the Arabic name of the form (f.ar) with the short German one, then the person */
+    function both(f) { return f.ar + " (" + T(f.de).replace(/\s*\([^)]*\)\s*$/, "") + ")"; }
+    function arName(f, i) { return both(f) + " · " + label(f, i); }
     VERBS.forEach(function (v, vi) {
       var fs = formsFor(v), all = [], count = {}, countOld = {};
       fs.forEach(function (f) { rowIdx(f).forEach(function (i) {
@@ -480,8 +483,8 @@
           if (wrong.length < 3) return;
           QUIZ.push({ t: "arabisch", area: "sarf", lvl: f.core ? 1 : 2, tt: T("Arabisch · Ṣarf"), srcText: src, c: 0,
             _lid: "ar-sq-" + hash(v.id + "|" + f.id + "|" + i + "|b"),
-            q: T("Wie lautet „{f}“ für {p}?", { f: T(f.de), p: label(f, i) }), ar: v.past + " " + v.pres,
-            a: [right].concat(wrong), e: T("{f} von {v}, {p}: {w}", { f: T(f.de), v: v.past, p: label(f, i), w: right }) });
+            q: T("Wie lautet {f} für {p}?", { f: both(f), p: label(f, i) }), ar: v.past + " " + v.pres,
+            a: [right].concat(wrong), e: T("{f} von {v}, {p}: {w}", { f: both(f), v: v.past, p: label(f, i), w: right }) });
         });
         /* recognise: one form per table that is unique in the whole table of the verb */
         /* the form is picked as before the new forms came (same id), unless it is no longer unique (لَا تَنْصُرْنَ is Nahy and Nafy) */
@@ -491,15 +494,15 @@
         var ri = old.length ? old[(vi + fi) % old.length] : -1;
         if (ri === -1 || count[f.make(v, ri)] !== 1) ri = uniq[(vi + fi) % uniq.length];
         var word = f.make(v, ri);
-        var labels = all.filter(function (x) { return x.w !== word && count[x.w] === 1; }).map(function (x) { return T(x.f.de) + " · " + label(x.f, x.i); });
-        var sameForm = labels.filter(function (x) { return x.indexOf(T(f.de) + " · ") === 0; });
+        var labels = all.filter(function (x) { return x.w !== word && count[x.w] === 1; }).map(function (x) { return arName(x.f, x.i); });
+        var sameForm = labels.filter(function (x) { return x.indexOf(both(f) + " · ") === 0; });
         var wrongL = pick(sameForm, [], 1, rnd);
         wrongL = wrongL.concat(pick(labels, wrongL, 3 - wrongL.length, rnd));
         if (wrongL.length < 3) return;
         QUIZ.push({ t: "arabisch", area: "sarf", lvl: 3, tt: T("Arabisch · Ṣarf"), srcText: src, c: 0,
           _lid: "ar-sq-" + hash(v.id + "|" + f.id + "|" + ri + "|r"),
           q: T("Welche Form ist das?"), ar: word,
-          a: [T(f.de) + " · " + label(f, ri)].concat(wrongL), e: T("{w} ist {f} von {v}, {p}.", { w: word, f: T(f.de), v: v.past, p: label(f, ri) }) });
+          a: [arName(f, ri)].concat(wrongL), e: T("{w} ist {f} von {v}, {p}.", { w: word, f: both(f), v: v.past, p: label(f, ri) }) });
       });
     });
     return QUIZ;

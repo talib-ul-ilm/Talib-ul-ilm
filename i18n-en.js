@@ -122,6 +122,7 @@ window.I18N_EN = {
  "Niveau bei Arabisch: Anfänger · Mubtadiʾ sind die Wörter und die Grundformen im Ṣarf (Vergangenheit, Gegenwart), Fortgeschritten · Ṭālibu l-ʿIlm Grammatik, Übersetzen und die übrigen Ṣarf-Formen, Experte · Ustāḏ der Iʿrāb und das Erkennen von Ṣarf-Formen.": "Levels in Arabic: Beginner · Mubtadiʾ are the words and the basic ṣarf forms (past, present), Advanced · Ṭālibu l-ʿIlm grammar, translation and the other ṣarf forms, Expert · Ustāḏ iʿrāb and recognising ṣarf forms.",
  "Arabisch · Ṣarf": "Arabic · Ṣarf",
  "Wie lautet „{f}“ für {p}?": "What is the “{f}” for {p}?",
+ "Wie lautet {f} für {p}?": "What is the {f} for {p}?",
  "{f} von {v}, {p}: {w}": "{f} of {v}, {p}: {w}",
  "Welche Form ist das?": "Which form is this?",
  "{w} ist {f} von {v}, {p}.": "{w} is the {f} of {v}, {p}.",
