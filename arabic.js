@@ -543,6 +543,8 @@
     if (from === "irab2") return IRAB2;
     if (from === "irab") return ALL_IRAB;
     if (from === "satz") return satzQs();
+    if (from === "juz") return JUZ_QS;
+    if (/^juz:\d+$/.test(from || "")) return JUZ_BY[+from.slice(4)] || null;
     if (from === "zahlen") return zahlenQs().filter(function (q) { return bookOf(BY_ID[q.lesson]) === state.book; });
     return null;
   }
@@ -1010,6 +1012,55 @@
       '<button type="button" data-ar-voc="madina" aria-pressed="' + (state.voc !== "juz") + '">' + T("Madina-Buch") + "</button>" +
       '<button type="button" data-ar-voc="juz" aria-pressed="' + (state.voc === "juz") + '">' + T("Dschuz ʿAmma") + ' <span lang="ar" dir="rtl">جُزْءُ عَمَّ</span></button></div>';
   }
+  /* Vokabeltrainer Dschuz ʿAmma: per word „Was bedeutet …?“ (ar-jv-…) and „Wie heißt … auf Arabisch?“ (ar-jd-…).
+     Wrong answers come from the same sura first, then from the neighbouring ones; words with the same
+     stem or the same meaning are never offered as wrong answers. The whole Dschuz runs from sura 114 back
+     to 78 (the order in which it is usually memorised), a single sura in the order of its verses. */
+  var JUZ_QS = [], JUZ_BY = {};
+  if (JUZ) (function () {
+    function stem(x) { return String(x).replace(/[\u064B-\u0652\u0670]/g, "").replace(/[أإآ]/g, "ا").split(" ")[0].replace(/^(وَ?|فَ?|بِ?|لِ?|كَ?)?ال/, "").replace(/^[وفبلك](?=..)/, ""); }
+    function sameMeaning(a, b) { return a.replace(/[()„“!?.]/g, "").trim().toLowerCase() === b.replace(/[()„“!?.]/g, "").trim().toLowerCase(); }
+    var made = {};
+    JUZ.forEach(function (s, si) {
+      var list = JUZ_BY[s.n] = [];
+      var pool = s.vocab.map(function (w) { return { s: s, w: w }; });
+      JUZ.slice(Math.max(0, si - 2), si + 3).forEach(function (o) { if (o !== s) o.vocab.forEach(function (w) { pool.push({ s: o, w: w }); }); });
+      s.vocab.forEach(function (w) {
+        var key = w[0] + "|" + w[1];
+        if (made[key]) { list.push(made[key][0], made[key][1]); return; }
+        var rnd = seeded("juz|" + key), st = stem(w[0]);
+        var ok = pool.filter(function (x) { return x.w !== w && stem(x.w[0]) !== st && !sameMeaning(x.w[1], w[1]) && x.w[0] !== w[0]; });
+        var byMean = {}, byWord = {};
+        ok.forEach(function (x) { if (!byMean[x.w[1]]) byMean[x.w[1]] = x; if (!byWord[x.w[0]]) byWord[x.w[0]] = x; });
+        function pick(field, right) {      // same sura first, then the neighbours
+          var own = ok.filter(function (x) { return x.s === s; }).map(function (x) { return x.w[field]; });
+          var other = ok.filter(function (x) { return x.s !== s; }).map(function (x) { return x.w[field]; });
+          var out = pickOthers(own, [right], 3, rnd);
+          return out.concat(pickOthers(other, [right].concat(out), 3 - out.length, rnd));
+        }
+        var wrongDe = pick(1, w[1]), wrongAr = pick(0, w[0]);
+        var tt = T("Dschuz ʿAmma") + " · " + T("Sure {n}", { n: s.n }) + " · " + s.ar;
+        var src = T("Sure {n} ({s}), Vers {v}", { n: s.n, s: s.ar, v: w[2] });
+        var e = w[0] + " = " + w[1] + " – " + src;
+        function where(x) { return " (" + x.s.n + ":" + x.w[2] + ")"; }
+        var qv = { t: "arabisch", area: "juz", tt: tt, srcText: src, c: 0, sura: s.n, _lid: "ar-jv-" + hash(key),
+          q: T("Was bedeutet dieses Wort?"), ar: w[0], a: [w[1]].concat(wrongDe), e: e,
+          why: [null].concat(wrongDe.map(function (m) { var x = byMean[m]; return x ? T("„{m}“ heißt {w}.", { m: m, w: x.w[0] }) + where(x) : null; })) };
+        var qd = { t: "arabisch", area: "juz", tt: tt, srcText: src, c: 0, sura: s.n, _lid: "ar-jd-" + hash(key),
+          q: T("Wie heißt „{w}“ auf Arabisch?", { w: w[1] }), a: [w[0]].concat(wrongAr), e: e,
+          why: [null].concat(wrongAr.map(function (a) { var x = byWord[a]; return x ? a + " " + T("heißt „{m}“.", { m: x.w[1] }) + where(x) : null; })) };
+        if (wrongDe.length < 3 || wrongAr.length < 3) return;
+        made[key] = [qv, qd];
+        list.push(qv, qd);
+      });
+    });
+    JUZ.slice().reverse().forEach(function (s) { JUZ_BY[s.n].forEach(function (q) { if (JUZ_QS.indexOf(q) === -1) JUZ_QS.push(q); }); });
+  })();
+  function startJuz(n) {
+    var list = n ? JUZ_BY[n] : JUZ_QS, s = n && JUZ.filter(function (x) { return x.n === n; })[0];
+    if (!list || !list.length) return;
+    start(list, s ? T("Dschuz ʿAmma") + " · " + T("Sure {n}", { n: n }) + " " + s.ar : T("Vokabeltrainer Dschuz ʿAmma"), { juz: n || 0 }, undefined, n ? "juz:" + n : "juz");
+  }
   function juzTable(list, withSura) {
     return '<div class="ar-table-wrap"><table class="ar-table ar-vocab"><thead><tr><th>' + T("Arabisch") + "</th><th>" + T("Bedeutung") + "</th><th>" + (withSura ? T("Sure") : T("Vers")) + "</th></tr></thead><tbody>" +
       list.map(function (r) {
@@ -1026,11 +1077,16 @@
       var hit = all.filter(function (r) { return fold(r.w[0] + " " + r.w[1] + " " + r.s.ar + " " + r.s.de).indexOf(f) !== -1 || String(r.s.n) === f; });
       return '<div class="ar-vocab-pane">' + head + '<p class="ar-count">' + T("{n} von {m} Vokabeln aus Dschuz ʿAmma", { n: hit.length, m: all.length }) + "</p>" + juzTable(hit, true) + "</div>";
     }
+    var js = stats(JUZ_QS);
+    head += '<div class="panel ar-juz-cta"><div><p class="eyebrow">' + T("Vokabeltrainer") + " · جُزْءُ عَمَّ</p><h3>" + T("Die Wörter von Dschuz ʿAmma lernen") + "</h3>" +
+      "<p>" + T("Bedeutung und Arabisch im Wechsel, von an-Nās (114) zurück bis an-Nabaʾ (78). Jede Sure kannst du auch einzeln üben.") + "</p>" + bar(js) + "</div>" +
+      '<button type="button" class="btn btn-primary" data-ar-juz-train="0">' + T("Vokabeltrainer") + " · " + js.pct + " %</button></div>";
     return '<div class="ar-vocab-pane">' + head +
       '<p class="ar-count">' + T("{n} Vokabeln aus den {m} Suren von Dschuz ʿAmma (78–114), in der Reihenfolge der Verse. Die Bedeutung richtet sich nach dem Zusammenhang im Vers.", { n: all.length, m: JUZ.length }) + "</p>" +
       JUZ.map(function (s) {
         return '<details class="ar-juz"><summary><span class="ar-juz-n">' + s.n + '</span> <span class="ar-juz-ar" lang="ar" dir="rtl">' + esc(s.ar) + "</span> " +
-          '<span class="ar-juz-de">' + esc(T(s.de)) + "</span> <small>" + T("{n} Wörter", { n: s.vocab.length }) + "</small></summary>" +
+          '<span class="ar-juz-de">' + esc(T(s.de)) + "</span> <small>" + T("{n} Wörter", { n: s.vocab.length }) + " · " + stats(JUZ_BY[s.n]).pct + " %</small></summary>" +
+          '<div class="ar-juz-go"><button type="button" class="btn btn-sm" data-ar-juz-train="' + s.n + '">' + T("Sure {n} üben", { n: s.n }) + " · " + stats(JUZ_BY[s.n]).pct + " %</button></div>" +
           juzTable(s.vocab.map(function (w) { return { s: s, w: w }; }), false) + "</details>";
       }).join("") + "</div>";
   }
@@ -1187,6 +1243,9 @@
       });
       $("[data-ar-search]", body).addEventListener("submit", function (e) { e.preventDefault(); });
     }
+    $all("[data-ar-juz-train]", body).forEach(function (b) {
+      b.addEventListener("click", function () { startJuz(+b.getAttribute("data-ar-juz-train")); });
+    });
     $all("[data-ar-voc]", body).forEach(function (b) {
       b.addEventListener("click", function () { state.voc = b.getAttribute("data-ar-voc"); state.filter = ""; render(); });
     });
@@ -1301,6 +1360,7 @@
   /* questions/lessons: book 1 only (the Arabic league); allQuestions/allLessons: both books */
   window.FIQH_ARABIC = { questions: QS.filter(function (q) { return qBook(q) === 1; }), lessons: BOOKS[1],
     allQuestions: QS, allLessons: LESSONS, book2Open: function () { return book2Open(); },
+    juzQuestions: JUZ_QS,
     rich: rich,
     /* more questions for the Quiz tab only: Übersetzen (lessons) and Ṣarf (sarf.js) */
     extraQuestions: function () { return EXTRA.concat(SATZ, S && S.quizQuestions ? S.quizQuestions() : []); },
