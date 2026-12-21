@@ -1163,6 +1163,15 @@ bdi[lang="ar"], .ar-in { display: inline-block; max-width: 100%; vertical-align:
 .ar-juz-de { font-weight: 600; }
 .ar-juz .ar-table-wrap { margin: 0 10px 12px; }
 .st-pane { display: grid; gap: 14px; }
+.sarf-sec { margin-top: 0; } .sarf-sec span[lang="ar"], .sarf-part span[lang="ar"] { font-family: var(--arabic); font-weight: 400; }
+.sm-forms td { vertical-align: middle; } .sm-forms td small { color: var(--muted); font-size: .78rem; }
+.sm-bab { display: grid; gap: 8px; margin-top: 12px; }
+.sm-bab h4 { margin: 0; display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; font-size: 1rem; }
+.sm-bab h4 .ar-in { font-size: 1.2rem; color: var(--primary); } .sm-bab h4 small { color: var(--muted); font: 400 1rem var(--arabic); }
+.sm-verbs { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 6px; }
+.sm-verb { display: grid; gap: 2px; text-align: left; padding: 8px 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); color: var(--ink); font: inherit; cursor: pointer; }
+.sm-verb:hover { border-color: var(--primary); background: var(--primary-soft); }
+.sm-verb .ar-in { font-size: 1.15rem; } .sm-verb small { color: var(--muted); font-size: .8rem; }
 /* Ṣarf overview: tables whose cells start exactly that exercise */
 .sm-sec { display: grid; gap: 12px; padding: 16px 18px; }
 .sm-head { display: grid; gap: 4px; } .sm-head h3 { margin: 0; font: 600 1.25rem/1.2 var(--display); } .sm-head p { margin: 0; }
@@ -1192,8 +1201,6 @@ bdi[lang="ar"], .ar-in { display: inline-block; max-width: 100%; vertical-align:
 .sm-st .sm-cell { min-height: 52px; padding: 6px 3px; }
 .sm-terms .sm-cell { grid-auto-flow: column; justify-content: center; gap: 12px; } .sm-terms .sm-cell .lbar { width: 90px; }
 .sm-st thead th { text-transform: none; letter-spacing: 0; font-size: .8rem; hyphens: manual; }
-.sm-legend { margin: 0; display: grid; gap: 4px; font-size: .86rem; color: var(--muted); } .sm-legend div { display: flex; gap: 6px; flex-wrap: wrap; }
-.sm-legend dt { font-weight: 600; color: var(--ink); } .sm-legend dt::after { content: ":"; } .sm-legend dd { margin: 0; }
 .sm-link { justify-self: start; background: none; border: 0; padding: 4px 0; color: var(--primary); font: 600 .95rem var(--body); cursor: pointer; text-align: left; }
 .sm-link:hover { text-decoration: underline; }
 @media (max-width: 480px) {
