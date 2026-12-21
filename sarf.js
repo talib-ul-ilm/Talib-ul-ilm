@@ -386,7 +386,7 @@
       html += ABWAB.map(function (b) {
         var vs = VERBS.filter(function (x) { return x.bab === b; });
         return '<section class="lg"><h3 class="lg-head"><span>Bāb ' + b.n + ' <span lang="ar" dir="rtl" class="sarf-bab">' + esc(b.model) + "</span></span><small>" + esc(b.w) + "</small></h3>" +
-          '<ol class="lt-list">' + vs.map(function (x) {
+          '<ol class="lt-list ar-lessons">' + vs.map(function (x) {
             var s = stats(TABLES.filter(function (t) { return t.v === x; }));
             var st = s.pct === 100 ? "done" : s.learned + s.almost + s.wrong ? "busy" : "new";
             return '<li class="lt lt-' + st + '"><button type="button" class="ar-lesson" data-sarf-verb="' + x.id + '">' +
