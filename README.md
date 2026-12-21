@@ -115,11 +115,14 @@ Wo die Inhalte stehen:
 
 Befehl und Verbot stehen in der Tabelle für alle 14 Personen wie in der Emsile: 2. Person اُنْصُرْ, 3. und 1. Person mit Lām al-amr لِيَنْصُرْ / لِأَنْصُرْ; Verbot لَا + Jussiv für alle.
 
-**Ṣarf: Üben und Erklärung sind getrennt** (`state.sec`, Umschalter „Üben · التَّمْرِينُ | Erklärung · الشَّرْحُ“), wie Lernen und Nachschlagen in den anderen Bereichen:
-- **Üben** enthält nur Übungen: die beiden Tabellen unten und die Verbliste nach Abwāb, mit Tabellen ordnen und Selbst konjugieren je Verb.
-- **Erklärung** enthält keine Übungsknöpfe:
-  - Grundstamm: die 16 Formen arabisch und deutsch mit Beispiel von نَصَرَ, die sechs Abwāb mit ihren Verben, und per Klick die ganze Tabelle eines Verbs mit dem Link „Dieses Verb üben“.
-  - Die 10 Stämme: Muster, die Stämme einzeln, Konjugationen und Fachbegriffe (`FIQH_STAEMME.pane`).
+**Ṣarf: Erklärungen stehen im Nachschlagen, Übungen im Ṣarf-Reiter.**
+- Der Ṣarf-Reiter enthält nur Übungen: die beiden Tabellen unten und die Verbliste nach Abwāb.
+  - Unten führt ein Link zu den Erklärungen (`FIQH_LOOKUP.openSarf()`).
+  - In der Ansicht eines Verbs öffnet „Die ganze Tabelle nachschlagen“ dessen Tabelle im Nachschlagen (`openSarf(id)`).
+- Im Nachschlagen (`nachschlagen.js`) steht ohne Suche, bei „Alles“ und „Ṣarf“, nach den Ṣarf-Regeln der Block „Ṣarf-Tabellen und die 10 Stämme“ mit zwei aufklappbaren Teilen:
+  - **Grundstamm** (`FIQH_SARF.explain`): die 16 Formen arabisch und deutsch mit Beispiel von نَصَرَ, und die sechs Abwāb mit ihren Verben. Ein Verb antippen zeigt seine ganze Tabelle (`verbTable`) mit dem Link „Dieses Verb üben“ (`practise`).
+  - **Die 10 Stämme** (`FIQH_STAEMME.pane`): Muster, die Stämme einzeln mit Beispielen und Konjugation, und die Fachbegriffe.
+- Die Suche findet auch jedes Verb, nach Arabisch, Wurzel oder Bedeutung (z. B. „helfen“, „نصر“), und jeden Stamm (z. B. „Stamm II“, „فَعَّلَ“, „Šadda“) (`FIQH_STAEMME.stems`).
 
 **Die Übungsseite ist eine Tabelle zum Antippen** (`menu()` in `sarf.js`, CSS `.sm-*`). Jede Zelle zeigt Prozent, Balken und „gelernt/gesamt“ und startet genau diese Übung:
 - **Grundstamm · الثُّلَاثِيُّ الْمُجَرَّدُ**: Die Zeilen sind die Bereiche, jeweils deutsch und arabisch: alle Formen (جَمِيعُ الصِّيَغِ), Vergangenheit & Gegenwart, **nur Passiv** (الْمَبْنِيُّ لِلْمَجْهُولِ, auch der unpersönliche Passiv intransitiver Verben), Befehl & Verbot, Verneinung (lā, lam, lan) und Partizipien. Die Spalten sind „Tabellen ordnen“ (الْجَدْوَلُ) und „Selbst konjugieren“ (التَّصْرِيفُ). Ein Klick setzt die Auswahl (`FOCUS`, gemerkt in `fiqh:sarffocus`) und startet. Prozentzahl und Rundenergebnis beziehen sich dann auf diese Auswahl. Darunter führt „Nach Verben üben“ zur Liste der 47 Verben nach Abwāb (`state.view = "verbs"`). In der Ansicht eines Verbs übt „Offene Tabellen üben“ nur die gewählten Formen.
@@ -182,7 +185,7 @@ Format wie `grammatik-plus.js`: `a[0]` ist richtig, `w` gibt für jede falsche A
 
 **Nach Plural-Muster filtern**: In der Vokabelliste (Reiter Vokabeln) gibt es neben der Suche das Auswahlfeld „Plural-Muster“. Zur Wahl stehen „alle Wörter“, „nur Wörter mit Plural“ oder ein Muster wie أَفْعَال, فِعَال, فُعُول, مَفَاعِل oder der gesunde Plural auf ـُونَ / ـَاتٌ. Jedes Muster steht mit zwei Beispielen und der Anzahl im Feld. In der Liste steht das Muster klein unter jedem Plural. `waznOf` in arabic.js erkennt es selbst: Jedes Muster in `WAZN` ist mit ف ع ل geschrieben und wird zu einem regulären Ausdruck, in dem die Wurzelbuchstaben beliebig sind. Ein Sukūn darf fehlen, Kasusendung und Artikel werden entfernt, und Schadda und Vokal werden in eine Reihenfolge gebracht. Formen mit schwachen Wurzeln, die man so nicht erkennt (أَيْدٍ, قُضَاةٌ, أَيَّامٌ …), stehen in `WAZN_OF`. Nur Kollektive wie بَيْضٌ und دَجَاجٌ bleiben unter „andere Muster“.
 
-**Ṣarf: Die 10 Stämme** (`staemme.js`, `FIQH_STAEMME`): Geübt wird über die Tabelle „Stamm × Übungsart“ unter „Üben“ (siehe oben). Unter „Erklärung“ steht:
+**Ṣarf: Die 10 Stämme** (`staemme.js`, `FIQH_STAEMME`): Geübt wird über die Tabelle „Stamm × Übungsart“ im Ṣarf-Reiter (siehe oben). Im Nachschlagen steht:
 - eine Übersicht der Muster I–X: الْمَاضِي, الْمُضَارِعُ, الْأَمْرُ, اسْمُ الْفَاعِلِ, اسْمُ الْمَفْعُولِ, الْمَصْدَرُ, jeweils arabisch mit dem deutschen Namen, von rechts nach links;
 - jeden Stamm einzeln: was er hinzufügt (z. B. التَّضْعِيفُ), was er bedeutet (التَّعْدِيَةُ, الْمُشَارَكَةُ, الْمُطَاوَعَةُ, الطَّلَبُ …), 3 Beispielverben mit allen sechs Formen und deutscher Übersetzung und die ganze Konjugation (Māḍī, Muḍāriʿ, Amr für alle Personen);
 - 21 Fachbegriffe arabisch und deutsch.

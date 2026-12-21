@@ -329,7 +329,7 @@
   }
 
   /* ---------- rounds ---------- */
-  var state = { part: "", stem: 0, open: null }, last = null;
+  var state = { part: "", stem: 0 }, last = null;
   try { var sv = JSON.parse(localStorage.getItem("fiqh:staemme") || "null"); if (sv) { state.part = sv.part || ""; state.stem = sv.stem || 0; } } catch (e) {}
   function remember() { try { localStorage.setItem("fiqh:staemme", JSON.stringify({ part: state.part, stem: state.stem })); } catch (e) {} }
   function round(list) {
@@ -408,9 +408,18 @@
       "</tbody></table></div>";
   }
   /* the explanation only – the exercises are in the Ṣarf overview (menu) */
+  /* what a stem adds and means, examples with all forms, and the conjugation of each example verb */
+  function stemBody(st) {
+    var vs = VERBS.filter(function (v) { return v.s === st.s; });
+    return '<div class="st-body"><p>' + (window.FIQH_ARABIC ? window.FIQH_ARABIC.rich(T(st.mean)) : esc(T(st.mean))) + "</p>" +
+      '<div class="ar-table-wrap" dir="rtl"><table class="ar-table st-ex"><thead><tr>' + CATS.map(function (c) { return "<th>" + arw(c[1]) + "<small>" + esc(T(c[2])) + "</small></th>"; }).join("") + "</tr></thead><tbody>" +
+      vs.map(function (v) { return "<tr>" + CATS.map(function (c) { return "<td>" + cell(v, c[0]) + "</td>"; }).join("") + "</tr>"; }).join("") + "</tbody></table></div>" +
+      vs.map(function (v) { return '<details class="lr-models"><summary>' + T("Konjugation von {v} – {d}", { v: form(v, "past"), d: T(v.de) }) + "</summary>" + conjTable(v) + "</details>"; }).join("") +
+      "</div>";
+  }
+  /* the explanation only (shown in Nachschlagen) – the exercises are in the Ṣarf overview (menu) */
   function pane() {
-    var html = '<div class="panel sm-sec"><div class="sm-head"><p class="eyebrow">' + T("Die 10 Stämme") + ' · <span lang="ar" dir="rtl">أَوْزَانُ الْفِعْلِ</span></p><h3>' + T("Die Stämme I–X") + "</h3>" +
-      "<p>" + T("Die gesunden Verben in den Stämmen I–X mit Māḍī, Muḍāriʿ, Amr, Partizipien und Maṣdar. Jeder Stamm fügt der Wurzel etwas hinzu und verändert damit die Bedeutung.") + "</p></div></div>";
+    var html = '<p class="sm-note">' + T("Die gesunden Verben in den Stämmen I–X mit Māḍī, Muḍāriʿ, Amr, Partizipien und Maṣdar. Jeder Stamm fügt der Wurzel etwas hinzu und verändert damit die Bedeutung.") + "</p>";
     /* overview */
     html += '<section class="ar-block"><h3>' + T("Übersicht: die Muster") + ' <span lang="ar" dir="rtl" class="st-h-ar">الْأَوْزَانُ</span></h3>' +
       '<div class="ar-table-wrap" dir="rtl"><table class="ar-table st-over"><thead><tr><th>' + T("Stamm") + "</th>" + CATS.map(function (c) { return "<th>" + arw(c[1]) + "<small>" + esc(T(c[2])) + "</small></th>"; }).join("") + "</tr></thead><tbody>" +
@@ -424,14 +433,8 @@
       }).join("") + "</tbody></table></div></section>";
     /* every stem */
     html += '<section class="ar-block"><h3>' + T("Die Stämme einzeln") + "</h3>" + STEMS.map(function (st) {
-      var vs = VERBS.filter(function (v) { return v.s === st.s; });
-      return '<details class="ar-juz st-stem"' + (state.open === st.s ? " open" : "") + ' data-st-open="' + st.s + '"><summary><span class="ar-juz-n">' + ROMAN[st.s] + "</span> " + arw(pattern(st.s, "past"), "ar-juz-ar") + " " +
-        '<span class="ar-juz-de">' + esc(T(st.add)) + "</span></summary>" +
-        '<div class="st-body"><p>' + (window.FIQH_ARABIC ? window.FIQH_ARABIC.rich(T(st.mean)) : esc(T(st.mean))) + "</p>" +
-        '<div class="ar-table-wrap" dir="rtl"><table class="ar-table st-ex"><thead><tr>' + CATS.map(function (c) { return "<th>" + arw(c[1]) + "<small>" + esc(T(c[2])) + "</small></th>"; }).join("") + "</tr></thead><tbody>" +
-        vs.map(function (v) { return "<tr>" + CATS.map(function (c) { return "<td>" + cell(v, c[0]) + "</td>"; }).join("") + "</tr>"; }).join("") + "</tbody></table></div>" +
-        vs.map(function (v) { return '<details class="lr-models"><summary>' + T("Konjugation von {v} – {d}", { v: form(v, "past"), d: T(v.de) }) + "</summary>" + conjTable(v) + "</details>"; }).join("") +
-        "</div></details>";
+      return '<details class="ar-juz st-stem"><summary><span class="ar-juz-n">' + ROMAN[st.s] + "</span> " + arw(pattern(st.s, "past"), "ar-juz-ar") + " " +
+        '<span class="ar-juz-de">' + esc(T(st.add)) + "</span></summary>" + stemBody(st) + "</details>";
     }).join("") + "</section>";
     /* terms */
     html += '<section class="ar-block"><h3>' + T("Fachbegriffe") + ' <span lang="ar" dir="rtl" class="st-h-ar">الْمُصْطَلَحَاتُ</span></h3><div class="ar-table-wrap"><table class="ar-table ar-vocab"><tbody>' +
@@ -444,8 +447,12 @@
     });
     $all("[data-st-go]", body).forEach(function (b) { b.addEventListener("click", start); });
     $all("[data-st-close]", body).forEach(function (b) { b.addEventListener("click", function () { last = null; rerender(); }); });
-    $all("[data-st-open]", body).forEach(function (d) { d.addEventListener("toggle", function () { if (d.open) state.open = +d.getAttribute("data-st-open"); else if (state.open === +d.getAttribute("data-st-open")) state.open = null; }); });
   }
 
-  window.FIQH_STAEMME = { pane: pane, wire: wire, menu: menu, result: result, clear: function () { last = null; }, form: form, make: make, VERBS: VERBS, build: build, ids: ids };
+  /* for the search in Nachschlagen: one entry per stem */
+  function stems() {
+    return STEMS.map(function (st) { return { s: st.s, roman: ROMAN[st.s], pattern: pattern(st.s, "past"), add: T(st.add), mean: T(st.mean), body: function () { return stemBody(st); },
+      words: VERBS.filter(function (v) { return v.s === st.s; }).map(function (v) { return form(v, "past") + " " + T(v.de); }).join(" ") }; });
+  }
+  window.FIQH_STAEMME = { pane: pane, wire: wire, menu: menu, result: result, stems: stems, terms: function () { return TERMS; }, clear: function () { last = null; }, form: form, make: make, VERBS: VERBS, build: build, ids: ids };
 })();
