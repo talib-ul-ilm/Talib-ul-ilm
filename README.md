@@ -284,6 +284,14 @@ In jeder Quiz-Runde (Fiqh, Taǧwīd und Arabisch, Themen- wie gemischter Modus) 
   - Eine Statuszeile zeigt „Mikrofon an – sprich jetzt“, dann den erkannten Text live. Kommt nach 5 s nichts vom Mikrofon, erscheint ein Hinweis.
   - Fehlercodes werden erklärt; auf dem iPhone mit dem Hinweis auf die Diktierfunktion. Wird `ar-SA` nicht unterstützt, folgen `ar` und `ar-EG`.
   - Bei jedem Fehler und über „Stattdessen tippen“ kann man die Antwort auch tippen.
+- **Safari auf iPhone/iPad:**
+  - Safari setzt manchmal die vorige Erkennung vor die neue („وعليكم السلام … واسمي علي“). Schon Gehörtes wird deshalb vorne abgeschnitten (`fresh`).
+  - Wiederholt das Gerät nur eine schon verstandene Antwort, zählt das nicht als Fehlversuch.
+  - Signalwörter gelten auch mit و/ف davor (واسمي، وانا).
+  - Endet eine Erkennung sofort ohne Ton, startet sie einmal von selbst neu.
+  - Nach den letzten Worten wird 2 s gewartet.
+  - „nicht verstanden“ sagt jetzt, was fehlte („gehört, aber keinen Namen erkannt“).
+- **Dauerhafte Mikrofon-Erlaubnis** kann eine Website nicht selbst setzen. Die Auswahlseite erklärt je Gerät, wo man sie einstellt (Safari: „aA“ → Website-Einstellungen → Mikrofon → Erlauben; Chrome: Schloss-Symbol). In der Home-Bildschirm-App fragt iOS einmal pro App-Start.
 - **Mikrofon testen** (Auswahlseite): zeigt mit Zeitstempel, was ankommt: Erkennung läuft, Mikrofon nimmt auf, Sprache erkannt, erkannter Text oder Fehler. So lässt sich auf jedem Gerät sehen, woran es hängt.
 - **Ohne Spracherkennung** (z. B. Firefox) oder wenn das Mikrofon verboten ist: Die Antwort kann getippt werden. Spracherkennung gibt es in Chrome und Safari. Chrome schickt die Aufnahme dafür an Google.
 
