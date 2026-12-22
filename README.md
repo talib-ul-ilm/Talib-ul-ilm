@@ -277,6 +277,14 @@ In jeder Quiz-Runde (Fiqh, Taǧwīd und Arabisch, Themen- wie gemischter Modus) 
 - **Ergebnis:** 2 Punkte für eine Antwort auf Anhieb, 1 für eine spätere. Am Ende stehen die Tipps (z. B. „Ganzer Satz: عُمْرِي … سَنَةً“) und das Gesagte (Name, Land, Stadt). Das beste Ergebnis je Situation steht in `fiqh:talk`.
 - **Brüder sprechen mit Brüdern, Schwestern mit Schwestern.** Das Geschlecht kommt aus dem Spielerprofil, sonst wählt man es selbst („Ich bin: Bruder | Schwester“, `fiqh:talkopts`). Die Texte haben `{m|f}`-Formen (حَالُكَ / حَالُكِ).
 - **Stufe 1 (Anfänger):** Begrüßen und ins Gespräch kommen. 4 Situationen: nach dem Gebet in der Moschee (Yūsuf/Maryam), erster Tag an der Universität (Ḥāmid/Ḫadīǧa, man grüßt selbst zuerst), erste Stunde beim Lehrer (Ustāḏ ʿUmar/Ustāḏa Fāṭima), im Flugzeug nach Medina (Saʿīd/Sāra). Stufe 2 und 3 sind angekündigt.
+- **Zuhören, robust für echte Geräte:**
+  - Die Stimme der Figur wird erst beendet; das Mikrofon startet, wenn das Audio frei ist (iPhone).
+  - Die Erkennung läuft durchgehend (`continuous`) und endet von selbst 1,5 s nach den letzten Worten, spätestens nach 15 s, oder mit einem Tippen. Safari liefert oft kein Endergebnis, darum ist das nötig.
+  - Safaris wiederholte, wachsende Teilergebnisse werden nicht doppelt gezählt (`collect`).
+  - Eine Statuszeile zeigt „Mikrofon an – sprich jetzt“, dann den erkannten Text live. Kommt nach 5 s nichts vom Mikrofon, erscheint ein Hinweis.
+  - Fehlercodes werden erklärt; auf dem iPhone mit dem Hinweis auf die Diktierfunktion. Wird `ar-SA` nicht unterstützt, folgen `ar` und `ar-EG`.
+  - Bei jedem Fehler und über „Stattdessen tippen“ kann man die Antwort auch tippen.
+- **Mikrofon testen** (Auswahlseite): zeigt mit Zeitstempel, was ankommt: Erkennung läuft, Mikrofon nimmt auf, Sprache erkannt, erkannter Text oder Fehler. So lässt sich auf jedem Gerät sehen, woran es hängt.
 - **Ohne Spracherkennung** (z. B. Firefox) oder wenn das Mikrofon verboten ist: Die Antwort kann getippt werden. Spracherkennung gibt es in Chrome und Safari. Chrome schickt die Aufnahme dafür an Google.
 
 ## Arabisch-Liga: jede Woche gleich schwer
