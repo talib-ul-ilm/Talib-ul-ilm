@@ -50,6 +50,8 @@
     for (var i = 0; i < ws.length; i++) {
       var w = ws[i];
       if (w.length > 2 && w[0] === "و" && (UNITS[w.slice(1)] || TENS[w.slice(1)])) w = w.slice(1);
+      /* a letter stuck in front by the recognition (عمر يعشرون → عشرون) */
+      if (!UNITS[w] && !TENS[w] && w.length > 4) for (var tk in TENS) if (w.slice(-tk.length) === tk && w.length - tk.length <= 2) { w = tk; break; }
       if (TENS[w]) { sum += TENS[w]; any = true; }
       else if (UNITS[w]) {
         if (UNITS[w] < 10 && (ws[i + 1] === "عشر" || ws[i + 1] === "عشره")) { sum += 10 + UNITS[w]; i++; }
@@ -106,7 +108,39 @@
           k.indexOf("ال") === 0 && k !== "المدينه" && n.indexOf(" " + k.slice(2) + " ") !== -1) return row[0];
       }
     }
-    return null;
+    return fuzzy(ws, table);
+  }
+  /* tolerant comparison for what the recognition misspells (طوركية → تركيا, استنبور → إسطنبول, المانية → ألمانيا):
+     letters that sound alike count as one, and one or two letters may differ */
+  function sound(w) {
+    return w.replace(/^ال/, "").replace(/ط/g, "ت").replace(/ص/g, "س").replace(/ض/g, "د").replace(/ظ/g, "ز").replace(/ث/g, "س").replace(/ذ/g, "ز")
+      .replace(/ق/g, "ك").replace(/[وي]/g, "").replace(/ه$/, "ا").replace(/ا/g, "");
+  }
+  function dist(a, b) {
+    if (Math.abs(a.length - b.length) > 2) return 9;
+    var d = [], i, j;
+    for (i = 0; i <= a.length; i++) { d[i] = [i]; }
+    for (j = 1; j <= b.length; j++) d[0][j] = j;
+    for (i = 1; i <= a.length; i++) for (j = 1; j <= b.length; j++)
+      d[i][j] = Math.min(d[i - 1][j] + 1, d[i][j - 1] + 1, d[i - 1][j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+    return d[a.length][b.length];
+  }
+  function fuzzy(ws, table) {
+    var best = null, bestD = 9;
+    ws.forEach(function (w) {
+      if (w.length < 4 || stopWord(w)) return;
+      var sw = sound(w);
+      if (sw.length < 3) return;
+      table.forEach(function (row) {
+        for (var j = 1; j < row.length; j++) {
+          var sk = sound(norm(row[j]));
+          if (sk.length < 3) continue;
+          var d = dist(sw, sk), max = sk.length >= 5 && sw[0] === sk[0] ? 2 : 1;
+          if (d <= max && d < bestD) { bestD = d; best = row[0]; }
+        }
+      });
+    });
+    return best;
   }
   var SKIP = ["انا", "من", "اسمي", "اسمى", "مدينه", "بلد", "في", "اسكن", "يا", "هو", "هي", "السلام", "عليكم", "اهلا", "مرحبا", "و"];
   /* words that are never a name, a country or a city: question words, greetings, thanks, the marker words … */
@@ -177,7 +211,7 @@
       return { ok: true, weak: !marked, slot: n, react: v[0], rde: v[1], tip: full ? "" : T("Ganzer Satz: اِسْمِي … (Ich heiße …)") };
     },
     hal: function (t, gd) {
-      var back = has(t, ["وانت", "وانتي", "وانتم", "كيف حالك", "وكيف حالك", "وحضرتك", "وانت كيف"]);
+      var back = has(t, ["وانت", "وانتي", "وانته", "وانتم", "كيف حالك", "وكيف حالك", "وحضرتك", "وانت كيف"]);
       var bad = has(t, ["تعبان", "تعبانه", "متعب", "متعبه", "مريض", "مريضه", "لست بخير", "مش كويس", "حزين", "حزينه"]);
       var good = has(t, ["بخير", "الحمد لله", "الحمدلله", "جيد", "جيده", "طيب", "طيبه", "تمام", "ممتاز", "ممتازه", "كويس", "كويسه", "على ما يرام", "بخير والحمد لله"]);
       if (!bad && !good) return back ? { ok: true, react: "أَنَا بِخَيْرٍ، الْحَمْدُ لِلَّهِ.", rde: "Mir geht es gut, Allah sei Dank.", tip: T("Sag zuerst, wie es dir geht: أَنَا بِخَيْرٍ، الْحَمْدُ لِلَّهِ.") } : null;
@@ -286,9 +320,34 @@
     try { localStorage.setItem("fiqh:talk", JSON.stringify(BEST)); } catch (e) {}
   }
   /* auto: after the NPC has spoken the app listens by itself – like a real conversation, without tapping */
-  var opts = { level: 1, de: true, g: "", auto: true };
-  try { var so = JSON.parse(localStorage.getItem("fiqh:talkopts") || "null"); if (so) { opts.de = so.de !== false; opts.g = so.g === "f" ? "f" : so.g === "m" ? "m" : ""; opts.auto = so.auto !== false; } } catch (e) {}
-  function keep() { try { localStorage.setItem("fiqh:talkopts", JSON.stringify({ de: opts.de, g: opts.g, auto: opts.auto })); } catch (e) {} }
+  /* engine: "dev" = recognition in the device (Whisper, stt.js), "web" = the recognition of the browser */
+  var opts = { level: 1, de: true, g: "", auto: true, engine: "" };
+  try { var so = JSON.parse(localStorage.getItem("fiqh:talkopts") || "null"); if (so) { opts.de = so.de !== false; opts.g = so.g === "f" ? "f" : so.g === "m" ? "m" : ""; opts.auto = so.auto !== false; opts.engine = so.engine === "dev" || so.engine === "web" ? so.engine : ""; } } catch (e) {}
+  function keep() { try { localStorage.setItem("fiqh:talkopts", JSON.stringify({ de: opts.de, g: opts.g, auto: opts.auto, engine: opts.engine })); } catch (e) {} }
+  var STT = window.FIQH_STT && window.FIQH_STT.supported ? window.FIQH_STT : null;
+  /* default: in the device on iPhone/iPad (Safari's recognition fails there), else the browser's */
+  function engine() {
+    if (opts.engine === "dev" && STT || opts.engine === "web" && SR) return opts.engine;
+    var ios = /iPad|iPhone|iPod/.test(navigator.userAgent) || navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1;
+    return STT && (ios || !SR) ? "dev" : SR ? "web" : "";
+  }
+  var sttPct = -1, sttErr = "";
+  function sttLoad() {
+    if (!STT || STT.ready()) return Promise.resolve();
+    if (sttPct < 0) sttPct = 0;
+    return STT.load(function (pct) {
+      sttPct = pct;
+      var el = $("#talk-stt"); if (el) el.textContent = sttStatus();
+      if (pct >= 100) { try { localStorage.setItem("fiqh:sttok", "1"); } catch (e) {} rerender(); }
+    }).catch(function (e) { sttErr = String(e && e.message || e); sttPct = -1; rerender(); throw e; });
+  }
+  function sttStatus() {
+    if (!STT) return "";
+    if (STT.ready()) return T("Spracherkennung bereit ✓");
+    if (sttErr) return T("Die Spracherkennung konnte nicht geladen werden ({e}). Prüfe die Internetverbindung.", { e: sttErr.slice(0, 80) });
+    if (sttPct >= 0) return T("Spracherkennung wird geladen … {p} %", { p: sttPct });
+    return T("Wird beim ersten Gespräch einmalig geladen (≈ {n} MB, am besten im WLAN), danach bleibt sie im Gerät.", { n: STT.SIZE_MB });
+  }
   /* brother or sister: from the player profile, else the own choice */
   function gender() {
     var S = window.FIQH_SOCIAL, m = S && S.mine && S.mine();
@@ -337,7 +396,8 @@
     if (!sc) return;
     var gd = gender();
     micError = "";
-    holdMic();
+    if (engine() === "dev") { STT.open().catch(function (e) { micError = errorText(e && e.name === "NotAllowedError" ? "not-allowed" : "audio-capture"); rerender(); }); sttLoad().catch(function () {}); }
+    else holdMic();
     run = { sc: sc, g: gd, i: 0, tries: 0, log: [], points: 0, first: 0, max: sc.steps.length * 2, tips: [], slots: {}, done: false };
     askStep("");
     rerender();
@@ -378,7 +438,7 @@
     city: ["من اي مدينه", "اي مدينه", "مدينتك", "وانت من اي مدينه"],
     hal: ["كيف حالك", "وكيف حالك", "كيف الحال", "كيفك", "كيف انت", "كيف انتي"]
   };
-  var AND_YOU = ["وانت", "وانتي", "وحضرتك", "انت", "انتي"];
+  var AND_YOU = ["وانت", "وانتي", "وانته", "وحضرتك", "انت", "انتي", "انته"];
   var REPEAT = ["ماذا", "ماذا قلت", "ماذا تقول", "مره اخرى", "مره ثانيه", "اعد", "اعيد", "عيد", "كرر", "لو سمحت كرر", "لم افهم", "ما فهمت", "لا افهم", "مش فاهم", "ببطء", "شو", "نعم؟"];
   var DONTKNOW = ["لا اعرف", "ما اعرف", "ما بعرف", "لا ادري", "مش عارف", "لست متاكد"];
   var THANKS = ["شكرا", "شكرا جزيلا", "جزاك الله خيرا", "بارك الله فيك"];
@@ -692,11 +752,12 @@
   document.addEventListener("visibilitychange", function () { if (document.hidden) stopListening(); });
   /* after the NPC has spoken: listen by itself (not while the page is hidden or already listening) */
   function autoListen() {
-    if (!opts.auto || !SR || !run || run.done || listening || document.hidden) return;
+    if (!opts.auto || !engine() || !run || run.done || listening || document.hidden) return;
     listen(true);
   }
   var emptyRuns = 0;
   function listen(auto) {
+    if (engine() === "dev") { listenDev(auto); return; }
     if (!SR || !run || run.done) return;
     if (listening) { if (auto === true) return; clearTimeout(stopTimer); userStop = true; stopListening(); return; }
     if (auto !== "again") { emptyRuns = 0; lastCode = ""; }
@@ -733,9 +794,68 @@
     });
   }
 
+  /* the recognition in the device (stt.js): wait for the model, record one answer, recognise it */
+  function listenDev(auto) {
+    if (!STT || !run || run.done) return;
+    if (listening) { if (auto === true) return; userStop = true; STT.stop(); return; }
+    if (auto !== "again") { emptyRuns = 0; lastCode = ""; }
+    micError = ""; heardNow = ""; userStop = false; micState = STT.ready() ? "wait" : "loading";
+    listening = true;
+    trace.push([]); if (trace.length > 4) trace.shift(); traceT0 = Date.now();
+    rerender();
+    audioFree().then(function () { return sttLoad(); }).then(function () {
+      if (!run || run.done || !listening) return "";
+      tr("hören");
+      return STT.listen({ onState: function (st) {
+        if (st === "listening") { micState = "start"; setLive(T("Ich höre zu – sprich einfach."), "on"); }
+        if (st === "speech") { tr("sprache"); micState = "speech"; setLive(T("Ich höre dich …"), "on"); }
+        if (st === "thinking") { tr("erkennen"); micState = "thinking"; setLive(T("Ich verstehe dich …"), "on"); }
+      } });
+    }).then(function (text) {
+      if (!listening) return;
+      listening = false; micState = "";
+      text = String(text || "").trim();
+      tr(text ? "text" : "leer");
+      if (text && !/^[\s.…,!?؟]*$/.test(text)) { emptyRuns = 0; answer([text]); return; }
+      var byUser = userStop; userStop = false;
+      if (!byUser && emptyRuns < 2 && run && !run.done && !document.hidden) { emptyRuns++; setTimeout(function () { listen("again"); }, 200); return; }
+      micError = T("Ich habe nichts gehört. Tippe auf das Mikrofon und sprich – nah am Gerät.");
+      rerender();
+    }, function (e) {
+      listening = false; micState = "";
+      tr("fehler:" + (e && (e.name || e.message) || e));
+      micError = e && e.name === "NotAllowedError" ? errorText("not-allowed") : sttErr ? sttStatus() : T("Die Spracherkennung hat nicht geklappt ({e}). Versuch es noch einmal.", { e: String(e && (e.name || e.message) || e).slice(0, 60) });
+      rerender();
+    });
+  }
+
   /* ---------- microphone test (scene list): shows what arrives, without a conversation ---------- */
+  function micTestDev() {
+    if (test && test.on) { STT.stop(); return; }
+    test = { log: [], text: "", on: true };
+    var t0 = Date.now(), add = function (s2) { test.log.push(((Date.now() - t0) / 1000).toFixed(1) + " s: " + s2); };
+    add(T("Start (im Gerät)"));
+    rerender();
+    STT.open().then(function () { add(T("Mikrofon nimmt auf ✓")); rerender(); return sttLoad(); }).then(function () {
+      add(T("Spracherkennung bereit ✓"));
+      rerender();
+      return STT.listen({ onState: function (st) {
+        if (st === "speech") { add(T("Sprache erkannt ✓")); rerender(); }
+        if (st === "thinking") { add(T("erkenne …")); rerender(); }
+      } });
+    }).then(function (text) {
+      test.on = false; test.text = text;
+      add(text ? T("fertig – erkannt: {t}", { t: text }) : T("fertig – nichts erkannt"));
+      rerender();
+    }, function (e) {
+      test.on = false;
+      add(e && e.name === "NotAllowedError" ? errorText("not-allowed") : T("Fehler: {e}", { e: String(e && (e.name || e.message) || e).slice(0, 80) }));
+      rerender();
+    });
+  }
   var test = null;   // { log: [], text, on }
   function micTest() {
+    if (engine() === "dev") { micTestDev(); return; }
     if (!SR) return;
     if (test && test.on) { clearTimeout(stopTimer); userStop = true; stopListening(); return; }
     userStop = false;
@@ -768,14 +888,16 @@
   function ar(s, cls) { return '<span class="' + (cls || "ar-in") + '" lang="ar" dir="rtl">' + esc(s) + "</span>"; }
   function avatar(name, gd) { return '<span class="talk-ava talk-ava-' + gd + '" aria-hidden="true" lang="ar">' + esc(String(name).split(" ").pop().charAt(0)) + "</span>"; }
   function pane() {
+    try { if (STT && engine() === "dev" && !STT.ready() && sttPct < 0 && localStorage.getItem("fiqh:sttok")) sttLoad().catch(function () {}); } catch (e) {}
     if (run) return '<div class="talk-pane">' + chat() + "</div>";
     var gd = gender(), html = '<div class="talk-pane">';
     html += '<div class="panel sm-sec talk-intro"><div class="sm-head"><p class="eyebrow">' + T("Sprechen") + ' · <span lang="ar" dir="rtl">الْمُحَادَثَةُ</span></p>' +
       "<h3>" + T("Ein echtes Gespräch auf Arabisch") + "</h3>" +
       '<p class="sm-note">' + T("Dein Gegenüber stellt eine Frage und spricht sie vor. Tippe auf das Mikrofon und antworte laut auf Arabisch. Es versteht, was du sagst, reagiert darauf und fragt weiter – wie in einem echten Gespräch.") + "</p>" +
-      (!SR ? '<p class="talk-warn">' + T("Dieser Browser hat keine Spracherkennung. Nimm Chrome (Android, Windows, Mac) oder Safari (iPhone, iPad, Mac).") + "</p>" : "") +
+      (!SR && !STT ? '<p class="talk-warn">' + T("Dieser Browser hat keine Spracherkennung. Nimm Chrome (Android, Windows, Mac) oder Safari (iPhone, iPad, Mac).") + "</p>" : "") +
       (!TTS ? '<p class="talk-warn">' + T("Dieser Browser kann nicht vorlesen. Die Fragen stehen dann nur als Text da.") + "</p>" : "") +
-      (SR ? testBox() + permHelp() : "") +
+      engineChooser() +
+      (engine() ? testBox() + (engine() === "web" ? permHelp() : "") : "") +
       "</div>" +
       (profileGender() ? "" : '<div class="talk-g"><span>' + T("Ich bin:") + '</span><div class="chips">' +
         [["m", "Bruder"], ["f", "Schwester"]].map(function (x) { return '<button type="button" class="chip" data-talk-g="' + x[0] + '" aria-pressed="' + (gd === x[0]) + '">' + esc(T(x[1])) + "</button>"; }).join("") + "</div></div>") +
@@ -810,6 +932,16 @@
     ];
     return '<details class="talk-perm"><summary>' + T("Fragt es jedes Mal nach dem Mikrofon? So erlaubst du es dauerhaft") + "</summary><ol>" +
       steps.filter(Boolean).map(function (x) { return "<li>" + esc(x) + "</li>"; }).join("") + "</ol></details>";
+  }
+  function engineChooser() {
+    if (!STT && !SR) return "";
+    var e = engine();
+    return '<div class="talk-mode"><span>' + T("Erkennung:") + '</span><div class="chips">' +
+      (STT ? '<button type="button" class="chip" data-talk-engine="dev" aria-pressed="' + (e === "dev") + '">📱 ' + T("Im Gerät (empfohlen)") + "</button>" : "") +
+      (SR ? '<button type="button" class="chip" data-talk-engine="web" aria-pressed="' + (e === "web") + '">🌐 ' + T("Browser") + "</button>" : "") + "</div>" +
+      "<small>" + (e === "dev" ? T("Die App erkennt deine Sprache selbst – zuverlässig, ohne Internet nach dem ersten Laden, und das Mikrofon wird nur einmal erlaubt.") + ' <b id="talk-stt">' + esc(sttStatus()) + "</b>" +
+          (!STT.ready() && sttPct < 0 ? ' <button type="button" class="linkish" data-talk-sttload>' + T("Jetzt laden") + "</button>" : "")
+        : T("Die Erkennung des Browsers – keine Ladezeit, aber auf iPhone/iPad unzuverlässig.")) + "</small></div>";
   }
   function testBox() {
     var on = test && test.on;
@@ -859,8 +991,8 @@
   }
   function micBox() {
     return traceHtml() + '<p class="talk-live' + (listening ? (heardNow ? " heard" : " on") : micError ? " warn" : "") + '" id="talk-live">' +
-        esc(listening ? heardNow || (micState === "wait" ? T("Einen Moment …") : T("Mikrofon an – sprich jetzt …")) : micError || "") + "</p>" +
-      (SR ? '<button type="button" class="talk-mic' + (listening ? " on" : "") + '" data-talk-mic aria-label="' + esc(listening ? T("Fertig") : T("Mikrofon – jetzt antworten")) + '">' +
+        esc(listening ? heardNow || (micState === "loading" ? sttStatus() : micState === "thinking" ? T("Ich verstehe dich …") : micState === "speech" ? T("Ich höre dich …") : micState === "wait" ? T("Einen Moment …") : T("Mikrofon an – sprich jetzt …")) : micError || "") + "</p>" +
+      (engine() ? '<button type="button" class="talk-mic' + (listening ? " on" : "") + '" data-talk-mic aria-label="' + esc(listening ? T("Fertig") : T("Mikrofon – jetzt antworten")) + '">' +
         '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15a3 3 0 0 0 3-3V6a3 3 0 0 0-6 0v6a3 3 0 0 0 3 3zM18.5 11.5a6.5 6.5 0 0 1-13 0M12 18v3"/></svg>' +
         "<span>" + (listening ? T("Ich höre zu – sprich einfach. (Tippen = fertig)") : T("Tippen und antworten")) + "</span></button>" : "");
   }
@@ -869,9 +1001,12 @@
     $all("[data-talk-g]", body).forEach(function (b) { b.addEventListener("click", function () { opts.g = b.getAttribute("data-talk-g"); keep(); rr(); }); });
     $all("[data-talk-level]", body).forEach(function (b) { b.addEventListener("click", function () { opts.level = +b.getAttribute("data-talk-level"); rr(); }); });
     $all("[data-talk-start]", body).forEach(function (b) { b.addEventListener("click", function () { begin(b.getAttribute("data-talk-start")); }); });
-    $all("[data-talk-back]", body).forEach(function (b) { b.addEventListener("click", function () { userStop = true; stopListening(); releaseMic(); if (TTS) TTS.cancel(); run = null; micError = ""; rr(); }); });
+    $all("[data-talk-back]", body).forEach(function (b) { b.addEventListener("click", function () { userStop = true; stopListening(); if (STT) STT.cancel(); listening = false; releaseMic(); if (TTS) TTS.cancel(); run = null; micError = ""; rr(); }); });
     var au = $("[data-talk-auto]", body);
     if (au) au.addEventListener("change", function () { opts.auto = au.checked; keep(); if (opts.auto) autoListen(); });
+    $all("[data-talk-engine]", body).forEach(function (b) { b.addEventListener("click", function () { opts.engine = b.getAttribute("data-talk-engine"); keep(); test = null; rr(); }); });
+    var sl = $("[data-talk-sttload]", body);
+    if (sl) sl.addEventListener("click", function () { sttLoad().catch(function () {}); rr(); });
     var mt = $("[data-talk-test]", body);
     if (mt) mt.addEventListener("click", micTest);
     var de = $("[data-talk-de]", body);

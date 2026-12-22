@@ -1,11 +1,11 @@
 /* Service worker: makes Ṭālibu l-ʿIlm installable and usable offline.
    Own files: network first (always the newest version when online), cache as fallback.
    Fonts and the Firebase SDK: cache first. Firebase data itself is never cached here. */
-var CACHE = "fiqh-kompass-v133";
+var CACHE = "fiqh-kompass-v134";
 var REMIND = "fiqh-reminder";   // state of the weekly-quiz reminder (reminder.js), kept across updates
 var CORE = [
   "./", "index.html", "datenschutz.html", "manifest.webmanifest", "i18n-en.js", "i18n.js",
-  "data.js", "tajwid/begriffe.js", "glossar.js", "app.js", "learn.js", "irabgen.js", "sarf.js", "staemme.js", "gespraech.js", "arabic.js", "nachschlagen.js", "arabisch/sarf-regeln.js", "arabisch/zahlen.js", "arabisch/plurale.js", "arabisch/begriffe.js", "arabisch/luecken.js", "quran/juz-amma.js", "tajwid/inhalt.js", "tajwid/ergaenzung.js", "tajwid/regeln.js", "tajwid/tuhfa.js", "tajwid.js", "mistakes.js", "progress.js", "home.js", "arabisch/madina1-a.js", "arabisch/madina1-b.js", "arabisch/madina1-c.js", "arabisch/madina2-a.js", "arabisch/madina2-b.js", "arabisch/madina2-c.js", "arabisch/irab1-saetze.js", "arabisch/irab2-saetze.js", "arabisch/irab2-mehr.js", "arabisch/madina-en.js", "arabisch/warum.js", "arabisch/irab-optionen.js", "arabisch/grammatik-plus.js", "arabisch/grammatik-mehr.js", "arabisch/grammatik-ueben1.js", "arabisch/grammatik-ueben2.js", "arabisch/grammatik-regeln1.js", "arabisch/grammatik-regeln2.js", "arabisch/texte.js", "arabisch/pruefen.js", "reminder.js", "social.js", "chat.js", "install.js", "auth.js", "backend.js", "firebase-config.js",
+  "data.js", "tajwid/begriffe.js", "glossar.js", "app.js", "learn.js", "irabgen.js", "sarf.js", "staemme.js", "stt.js", "gespraech.js", "arabic.js", "nachschlagen.js", "arabisch/sarf-regeln.js", "arabisch/zahlen.js", "arabisch/plurale.js", "arabisch/begriffe.js", "arabisch/luecken.js", "quran/juz-amma.js", "tajwid/inhalt.js", "tajwid/ergaenzung.js", "tajwid/regeln.js", "tajwid/tuhfa.js", "tajwid.js", "mistakes.js", "progress.js", "home.js", "arabisch/madina1-a.js", "arabisch/madina1-b.js", "arabisch/madina1-c.js", "arabisch/madina2-a.js", "arabisch/madina2-b.js", "arabisch/madina2-c.js", "arabisch/irab1-saetze.js", "arabisch/irab2-saetze.js", "arabisch/irab2-mehr.js", "arabisch/madina-en.js", "arabisch/warum.js", "arabisch/irab-optionen.js", "arabisch/grammatik-plus.js", "arabisch/grammatik-mehr.js", "arabisch/grammatik-ueben1.js", "arabisch/grammatik-ueben2.js", "arabisch/grammatik-regeln1.js", "arabisch/grammatik-regeln2.js", "arabisch/texte.js", "arabisch/pruefen.js", "reminder.js", "social.js", "chat.js", "install.js", "auth.js", "backend.js", "firebase-config.js",
   "icons/icon-192.png", "icons/icon-512.png", "icons/apple-touch-icon.png", "icons/favicon-32.png"
 ];
 
@@ -14,7 +14,8 @@ self.addEventListener("install", function (e) {
 });
 self.addEventListener("activate", function (e) {
   e.waitUntil(caches.keys().then(function (keys) {
-    return Promise.all(keys.filter(function (k) { return k !== CACHE && k !== REMIND; }).map(function (k) { return caches.delete(k); }));
+    /* transformers-cache: the speech model of stt.js (≈ 77 MB) – it must survive app updates */
+    return Promise.all(keys.filter(function (k) { return k !== CACHE && k !== REMIND && k.indexOf("transformers") !== 0; }).map(function (k) { return caches.delete(k); }));
   }).then(function () { return self.clients.claim(); }));
 });
 
@@ -37,6 +38,16 @@ self.addEventListener("fetch", function (e) {
     }).catch(function () {
       return caches.match(req, { ignoreSearch: true }).then(function (hit) {
         return hit || (req.mode === "navigate" ? caches.match("index.html") : Response.error());
+      });
+    }));
+    return;
+  }
+
+  /* the speech recognition of stt.js: library and runtime from jsDelivr, kept like the model across updates */
+  if (url.hostname === "cdn.jsdelivr.net" && /@huggingface\/transformers|onnxruntime-web/.test(url.pathname)) {
+    e.respondWith(caches.open("transformers-lib").then(function (c) {
+      return c.match(req).then(function (hit) {
+        return hit || fetch(req).then(function (res) { if (res.ok) c.put(req, res.clone()); return res; });
       });
     }));
     return;
