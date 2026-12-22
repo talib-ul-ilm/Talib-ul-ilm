@@ -692,6 +692,7 @@ window.I18N_EN = {
  "Grundstamm": "Basic stem",
  "Die 10 Stämme": "The 10 stems",
  "Tabellen ordnen": "Sort tables",
+ "Technik-Details (für einen Screenshot)": "Technical details (for a screenshot)",
  "leer ×{n}": "empty ×{n}",
  "Automatisch zuhören": "Listen automatically",
  "Ich höre zu – sprich einfach. (Tippen = fertig)": "Listening – just speak. (Tap = done)",

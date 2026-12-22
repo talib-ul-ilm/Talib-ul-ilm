@@ -564,6 +564,13 @@
   var STANDALONE = window.matchMedia && window.matchMedia("(display-mode: standalone)").matches || navigator.standalone === true;
   var LANGS = ["ar-SA", "ar", "ar-EG"], langIx = 0;
   var stopTimer = null, maxTimer = null, deafTimer = null, userStop = false, lastCode = "";
+  /* what the recognition reported, for a screenshot when it fails (shown under the microphone): the last 4 recordings */
+  var trace = [], traceT0 = 0;
+  function tr(ev) {
+    var cur = trace[trace.length - 1];
+    if (!cur) return;
+    cur.push(ev + "@" + ((Date.now() - traceT0) / 1000).toFixed(1));
+  }
   function clearTimers() { clearTimeout(stopTimer); clearTimeout(maxTimer); clearTimeout(deafTimer); }
   function stopListening() { if (rec) { try { rec.stop(); } catch (e) {} } }
   /* the text of all results: final ones in order plus the current interim one; Safari sometimes repeats the
@@ -611,6 +618,7 @@
   /* onDone(textAlternatives) – used by the conversation and by the microphone test */
   function startRecognition(onDone, onStatus, retried) {
     var heard = { text: "", alts: [] }, gotAudio = false, finished = false, t0 = Date.now(), errCode = "";
+    trace.push([]); if (trace.length > 4) trace.shift(); traceT0 = t0;
     /* a recognition that is still running (e.g. a quick second tap) is ended first */
     if (rec) { try { rec.abort(); } catch (e) {} rec = null; }
     try {
@@ -623,10 +631,11 @@
     } catch (e) { micError = T("Die Spracherkennung konnte nicht starten."); onStatus("error"); return; }
     var r = rec;
     function finish() { if (!finished) { finished = true; try { r.stop(); } catch (e) {} } }
-    r.onstart = function () { onStatus("start"); };
-    r.onaudiostart = function () { gotAudio = true; onStatus("audio"); };
-    r.onspeechstart = function () { gotAudio = true; onStatus("speech"); };
+    r.onstart = function () { tr("start"); onStatus("start"); };
+    r.onaudiostart = function () { tr("ton"); gotAudio = true; onStatus("audio"); };
+    r.onspeechstart = function () { tr("sprache"); gotAudio = true; onStatus("speech"); };
     r.onresult = function (e) {
+      if (!heard.text) tr("text");
       gotAudio = true;
       heard = collect(e.results);
       heardNow = heard.text;
@@ -635,11 +644,13 @@
       stopTimer = setTimeout(finish, 2000);         // 2 s quiet after the last words: done
     };
     r.onerror = function (e) {
+      tr("fehler:" + e.error);
       errCode = e.error; lastCode = e.error;
       if (e.error === "language-not-supported" && langIx < LANGS.length - 1) { langIx++; micError = ""; r.__retry = true; return; }
       micError = errorText(e.error);
     };
     r.onend = function () {
+      tr("ende" + (heard.text ? "" : "(leer)"));
       clearTimers();
       listening = false; if (rec === r) rec = null;
       if (r.__retry) { startRecognition(onDone, onStatus, retried); return; }
@@ -661,7 +672,8 @@
     deafTimer = setTimeout(function () {
       if (!gotAudio && !finished) { micError = T("Das Mikrofon nimmt nichts auf. Sprich lauter oder prüfe, ob eine andere App (z. B. ein Anruf) das Mikrofon benutzt."); onStatus("deaf"); }
     }, 5000);
-    try { r.start(); listening = true; } catch (e) { listening = false; rec = null; clearTimers(); micError = T("Die Spracherkennung konnte nicht starten."); onStatus("error"); }
+    try { r.start(); listening = true; tr("los" + (micLive() ? "+mic" : "")); } catch (e) {
+      tr("startfehler:" + (e && e.name || e)); listening = false; rec = null; clearTimers(); micError = T("Die Spracherkennung konnte nicht starten."); onStatus("error"); }
   }
   /* iPhone/iPad: Safari asks for the microphone again and again unless the page holds it. So it is opened once –
      at the first conversation or microphone test (a tap) – and kept open as long as the app runs: not closed at the
@@ -839,8 +851,14 @@
       '<button type="button" class="linkish" data-talk-skip>' + T("Überspringen") + "</button></div></div>";
     return html;
   }
+  function traceHtml() {
+    if (!trace.length || !(IOS || micError)) return "";
+    return '<details class="talk-trace"' + (micError ? " open" : "") + "><summary>" + T("Technik-Details (für einen Screenshot)") + "</summary><ol>" +
+      trace.map(function (t) { return "<li>" + esc(t.join(" → ")) + "</li>"; }).join("") + "</ol><small>" +
+      esc((IOS ? "iOS" : "") + (STANDALONE ? " · App" : " · Browser") + " · " + LANGS[langIx] + " · " + (SR === window.webkitSpeechRecognition ? "webkit" : "std")) + "</small></details>";
+  }
   function micBox() {
-    return '<p class="talk-live' + (listening ? (heardNow ? " heard" : " on") : micError ? " warn" : "") + '" id="talk-live">' +
+    return traceHtml() + '<p class="talk-live' + (listening ? (heardNow ? " heard" : " on") : micError ? " warn" : "") + '" id="talk-live">' +
         esc(listening ? heardNow || (micState === "wait" ? T("Einen Moment …") : T("Mikrofon an – sprich jetzt …")) : micError || "") + "</p>" +
       (SR ? '<button type="button" class="talk-mic' + (listening ? " on" : "") + '" data-talk-mic aria-label="' + esc(listening ? T("Fertig") : T("Mikrofon – jetzt antworten")) + '">' +
         '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15a3 3 0 0 0 3-3V6a3 3 0 0 0-6 0v6a3 3 0 0 0 3 3zM18.5 11.5a6.5 6.5 0 0 1-13 0M12 18v3"/></svg>' +
