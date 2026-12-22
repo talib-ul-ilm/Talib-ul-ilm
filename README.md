@@ -277,6 +277,14 @@ Seit Woche 1 der ersten Saison (`AR_BALANCED_FROM` in `social.js`) gilt:
 - **Iʿrāb**: die Satzmuster von `irabgen.js` kommen der Reihe nach dran (`make(…, balanced)`), jede Woche also dieselbe Mischung.
 - **Sarf**: zwei Verben aus zwei verschiedenen Abwāb.
 
+**Zwei Stufen** (Knöpfe „Arabisch · Buch 1 | Arabisch · Buch 2“, `AR_LEAGUES` in `social.js`): Jede Stufe hat eine eigene Wertung, eigene Ranglisten und einen eigenen Versuch pro Woche. Man kann also beide spielen.
+- **Buch 1** (Schlüssel `s1w2a`, bisher „Arabisch-Liga“): wie oben.
+- **Buch 2** (Schlüssel `s1w2b`), alles aus Madina-Buch 2 (31 Lektionen):
+  - 10 Vokabeln aus den Lektionen der Woche (ein Viertel des Buchs pro Woche, 5 + 5 Richtungen);
+  - 10 Grammatikfragen und 10 Iʿrāb-Fragen aus dem ganzen Buch, je eine aus jedem Zehntel, von leicht nach schwer (`arGrammar(A, i, 2, …)`);
+  - **neuer Sarf mit Passiv**: ein Verb aktiv (Vergangenheit, Gegenwart) und ein transitives Verb aus einem anderen Bāb im Passiv: الْمَاضِي الْمَجْهُولُ und الْمُضَارِعُ الْمَجْهُولُ (`arTables`). Auch hier sind es 4 Tabellen, also gleich viele Punkte möglich wie in Buch 1.
+- Die Erinnerung (`reminder.js`) nennt nur die Stufen, die man schon gespielt hat; vorher die gewählte.
+
 
 ## Belege (Dalīl) zu den Antworten
 
