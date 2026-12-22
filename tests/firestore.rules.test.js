@@ -211,6 +211,33 @@ function reg(db, uid, name, g = 'm', year = 1995) {
     if (Object.keys(d).join() !== 'deletedAt') throw new Error('Felder: ' + Object.keys(d));
   })(), true);
 
+  console.log('Push-Abo für die Erinnerung');
+  const sub = { endpoint: 'https://web.push.apple.com/QWERTZ123456', keys: { p256dh: 'BPx', auth: 'au' } };
+  const push = (uid, extra = {}) => Object.assign({ uid, sub, tz: 'Europe/Berlin', locale: 'de-DE', leagues: [{ sfx: '', name: 'Fiqh' }],
+    anchor: 1735513200000, week: 604800000, per: 12, from: 960, to: 1170, and: ' und ',
+    texts: { new: { title: 'Neu', body: 'x' }, last: { title: 'Letzter Tag', body: 'y' } } }, extra);
+  await t('Bob speichert sein Push-Abo', bob().doc('push/bob_abc123').set(push('bob')), true);
+  await t('Bob liest sein Push-Abo', bob().doc('push/bob_abc123').get(), true);
+  await t('Fremdes Push-Abo lesen geht nicht', ctx('sara', true).doc('push/bob_abc123').get(), false);
+  await t('Push-Abo unter fremder Kennung geht nicht', bob().doc('push/sara_abc123').set(push('bob')), false);
+  await t('Push-Abo für fremde uid geht nicht', bob().doc('push/bob_x1').set(push('sara')), false);
+  await t('Unbestätigt kein Push-Abo', alice().doc('push/alice_abc').set(push('alice')), false);
+  await t('Endpunkt muss https sein', bob().doc('push/bob_x2').set(push('bob', { sub: { endpoint: 'http://evil.example/123456789', keys: {} } })), false);
+  await t('Fremde Felder im Push-Abo abgelehnt', bob().doc('push/bob_x3').set(push('bob', { admin: true })), false);
+  await t('"sent" darf der Nutzer nicht setzen', bob().doc('push/bob_x4').set(push('bob', { sent: { new: 's1w1' } })), false);
+  await t('Aktualisieren mit merge behält "sent" (vom Versand)', (async () => {
+    await env.withSecurityRulesDisabled(c => c.firestore().doc('push/bob_abc123').update({ sent: { new: 's1w1' } }));
+    return bob().doc('push/bob_abc123').set({ tz: 'Europe/Vienna' }, { merge: true });
+  })(), true);
+  await t('"sent" ändern geht nicht', bob().doc('push/bob_abc123').update({ sent: { new: 's9w9' } }), false);
+  await t('Eigene Abos per Abfrage finden', bob().collection('push').where('uid', '==', 'bob').get(), true);
+  await t('Alle Abos abfragen geht nicht', bob().collection('push').get(), false);
+  await t('Fremdes Push-Abo löschen geht nicht', ctx('sara', true).doc('push/bob_abc123').delete(), false);
+  await t('Bob löscht sein Push-Abo', bob().doc('push/bob_abc123').delete(), true);
+  await t('Öffentlicher Push-Schlüssel lesbar', guest().doc('public/vapid').get(), true);
+  await t('Öffentlichen Push-Schlüssel schreiben geht nicht', bob().doc('public/vapid').set({ key: 'x' }), false);
+  await t('Privater Push-Schlüssel nicht lesbar', bob().doc('config/vapid').get(), false);
+
   await env.cleanup();
   console.log(`\n${pass} bestanden, ${fail} fehlgeschlagen`);
   process.exit(fail ? 1 : 0);

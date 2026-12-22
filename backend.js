@@ -316,6 +316,20 @@
       return fs.collection("reports").add({ from: auth.currentUser.uid, about: about, chatId: chatId, text: String(text || "").slice(0, 1000), at: FieldValue.serverTimestamp() });
     },
 
+    /* Web Push for the weekly-quiz reminder (reminder.js): one document per device, "<uid>_<device>".
+       merge keeps "sent", which only the sender (.github/push/send.mjs) writes. */
+    pushSave: function (device, data) {
+      var u = auth.currentUser;
+      if (!u) return Promise.reject(new Error("signed-out"));
+      data = Object.assign({}, data, { uid: u.uid, at: FieldValue.serverTimestamp() });
+      return fs.doc("push/" + u.uid + "_" + device).set(data, { merge: true });
+    },
+    pushDelete: function (device) {
+      var u = auth.currentUser;
+      if (!u) return Promise.resolve();
+      return fs.doc("push/" + u.uid + "_" + device).delete();
+    },
+
     /* Deletes everything stored about the player, then the login itself. */
     deleteAccount: function (password, nickKey) {
       var uid = auth.currentUser.uid;
@@ -325,7 +339,8 @@
         return Promise.all([
           fs.collection("friendships").where("users", "array-contains", uid).get(),
           fs.collection("friendRequests").where("to", "==", uid).get(),
-          fs.collection("friendRequests").where("from", "==", uid).get()
+          fs.collection("friendRequests").where("from", "==", uid).get(),
+          fs.collection("push").where("uid", "==", uid).get()
         ]).then(function (all) { all.forEach(function (qs) { qs.docs.forEach(function (d) { mine.push(d.ref); }); }); }, function () {});
       }).then(function () {
         var b = fs.batch();

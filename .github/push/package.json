@@ -1,0 +1,11 @@
+{
+  "name": "talib-ul-ilm-push",
+  "private": true,
+  "type": "module",
+  "description": "Weekly-quiz reminder as Web Push (see send.mjs)",
+  "scripts": { "send": "node send.mjs", "test": "node test.mjs" },
+  "dependencies": {
+    "firebase-admin": "^12.7.0",
+    "web-push": "^3.6.7"
+  }
+}

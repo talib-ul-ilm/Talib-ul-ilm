@@ -1,0 +1,55 @@
+# Weekly-quiz reminder as a message on the phone (Web Push), also when the app is closed.
+# Runs every 30 minutes in the afternoon (UTC times: 16:00–19:30 in Germany, summer and winter time);
+# .github/push/send.mjs decides per device in its own time zone whether a reminder is due.
+# Needs the repository secret FIREBASE_SERVICE_ACCOUNT (see SETUP.md), the same as the rules workflow.
+name: Wochenquiz-Erinnerung (Push)
+
+on:
+  schedule:
+    - cron: "7,37 13-18 * * *"
+  workflow_dispatch:
+  push:
+    branches: [claude/fiqh-reference-quiz-5ykw73]
+    paths: [.github/push/**, .github/workflows/quiz-push.yml]
+
+concurrency:
+  group: quiz-push
+  cancel-in-progress: false
+
+jobs:
+  send:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    env:
+      HAS_KEY: ${{ secrets.FIREBASE_SERVICE_ACCOUNT != '' }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: .github/push
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Logik testen
+        working-directory: .github/push
+        run: node test.mjs
+
+      - name: Bei Google anmelden
+        if: env.HAS_KEY == 'true'
+        uses: google-github-actions/auth@v2
+        with:
+          credentials_json: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+
+      - name: Erinnerungen senden
+        if: env.HAS_KEY == 'true'
+        working-directory: .github/push
+        run: |
+          npm ci --no-audit --no-fund --omit=dev
+          node send.mjs
+
+      - name: Hinweis ohne Schlüssel
+        if: env.HAS_KEY != 'true'
+        run: echo "::warning::Kein FIREBASE_SERVICE_ACCOUNT hinterlegt – es werden keine Erinnerungen aufs Handy geschickt (siehe SETUP.md)."
