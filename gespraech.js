@@ -6,7 +6,7 @@
    Not understood: the NPC asks again, after a failed try the example answer is shown, after three
    the conversation goes on without the point. Brothers talk with a brother, sisters with a sister
    ({m|f} in the texts). Level 1 (beginners): greeting and getting to know each other; more levels follow.
-   Best result per scene in fiqh:talk. FIQH_TALK.say(text) feeds an answer as if spoken (tests, typing). */
+   Best result per scene in fiqh:talk. FIQH_TALK.say(text) feeds an answer as if spoken (tests). */
 (function () {
   "use strict";
   var APP = window.FIQH_APP;
@@ -283,13 +283,10 @@
     if (!BEST[id] || pct > BEST[id]) BEST[id] = pct;
     try { localStorage.setItem("fiqh:talk", JSON.stringify(BEST)); } catch (e) {}
   }
-  var opts = { level: 1, de: true, g: "", mode: "" };
-  try { var so = JSON.parse(localStorage.getItem("fiqh:talkopts") || "null"); if (so) { opts.de = so.de !== false; opts.g = so.g === "f" ? "f" : so.g === "m" ? "m" : ""; opts.mode = so.mode === "kbd" || so.mode === "mic" ? so.mode : ""; } } catch (e) {}
-  function keep() { try { localStorage.setItem("fiqh:talkopts", JSON.stringify({ de: opts.de, g: opts.g, mode: opts.mode })); } catch (e) {} }
-  /* how one speaks: "kbd" = the dictation of the device keyboard (🎤 on the Arabic keyboard) into the answer field –
-     reliable and without any microphone prompt of the website; "mic" = the speech recognition of the browser.
-     Default: keyboard on iPhone/iPad (Safari's recognition there is unreliable and asks again and again), else the microphone. */
-  function mode() { return opts.mode || (IOS || !SR ? "kbd" : "mic"); }
+  /* auto: after the NPC has spoken the app listens by itself – like a real conversation, without tapping */
+  var opts = { level: 1, de: true, g: "", auto: true };
+  try { var so = JSON.parse(localStorage.getItem("fiqh:talkopts") || "null"); if (so) { opts.de = so.de !== false; opts.g = so.g === "f" ? "f" : so.g === "m" ? "m" : ""; opts.auto = so.auto !== false; } } catch (e) {}
+  function keep() { try { localStorage.setItem("fiqh:talkopts", JSON.stringify({ de: opts.de, g: opts.g, auto: opts.auto })); } catch (e) {} }
   /* brother or sister: from the player profile, else the own choice */
   function gender() {
     var S = window.FIQH_SOCIAL, m = S && S.mine && S.mine();
@@ -331,13 +328,14 @@
   /* ---------- the running conversation ---------- */
   var run = null;   // { sc, g, i, tries, log: [{who, ar, de, cls}], points, max, tips: [], slots: {}, done }
   var rerender = function () {};
-  var rec = null, listening = false, typing = false;
+  var rec = null, listening = false;
   function npcName(sc, gd) { return sc.npc[gd].name; }
   function begin(id) {
     var sc = sceneOf(id);
     if (!sc) return;
     var gd = gender();
-    typing = false; micError = "";
+    micError = "";
+    holdMic();
     run = { sc: sc, g: gd, i: 0, tries: 0, log: [], points: 0, first: 0, max: sc.steps.length * 2, tips: [], slots: {}, done: false };
     askStep("");
     rerender();
@@ -350,7 +348,8 @@
     var de = ((rde ? T(rde) + " " : "") + (st && st.say ? g(st.de, gd) : "")).trim();
     if (line) run.log.push({ who: "npc", ar: line.trim(), de: de });
     if (st && st.intro) run.log.push({ who: "note", de: g(st.intro, gd) });
-    if (line) speak(line.trim(), gd);
+    if (line) speak(line.trim(), gd).then(autoListen);
+    else setTimeout(autoListen, 400);       // the learner speaks first (e.g. greets): listen at once
   }
   /* Safari on iPhone/iPad sometimes puts the previous answer in front of the new one
      („وعليكم السلام … واسمي علي“): what was already heard in this conversation is cut off the front */
@@ -435,7 +434,7 @@
   }
   function npcSay(ar, de, slow) {
     run.log.push({ who: "npc", ar: ar, de: de });
-    speak(ar, run.g, slow);
+    speak(ar, run.g, slow).then(autoListen);
   }
   function question(st, alt) {
     var a = ALT[st.k];
@@ -537,6 +536,7 @@
     if (run.i >= run.sc.steps.length) {
       if (react) { run.log.push({ who: "npc", ar: react, de: rde ? T(rde) : "" }); speak(react, run.g); }
       run.done = true;
+      releaseMic();
       saveBest(run.sc.id, Math.round(run.points / run.max * 100));
     } else askStep(react, rde);
     rerender();
@@ -642,6 +642,7 @@
       if (r.__retry) { startRecognition(onDone, onStatus, retried); return; }
       /* sometimes the recognition stops at once without hearing anything (mostly iPhone/iPad, also after a
          permission prompt): start it once more by itself */
+      if (errCode === "audio-capture" && micStream && !retried) { releaseMic(true); }
       var quick = !heard.text && !gotAudio && Date.now() - t0 < 2500 && errCode !== "not-allowed" && errCode !== "service-not-allowed" && errCode !== "language-not-supported";
       if (quick && !retried && !userStop) {
         micError = "";
@@ -658,9 +659,29 @@
     }, 5000);
     try { r.start(); listening = true; } catch (e) { listening = false; rec = null; clearTimers(); micError = T("Die Spracherkennung konnte nicht starten."); onStatus("error"); }
   }
-  function listen() {
+  /* iPhone/iPad: Safari asks for the microphone again and again unless the page holds it. So it is opened once –
+     at the first conversation or microphone test (a tap) – and kept open as long as the app runs: not closed at the
+     end of a conversation, on „back“ or in the background. Only when iOS itself ended it, it is fetched again. */
+  var micStream = null;
+  function micLive() { return !!micStream && micStream.getAudioTracks().some(function (t) { return t.readyState === "live"; }); }
+  function holdMic() {
+    if (!IOS || micLive() || !navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) return;
+    navigator.mediaDevices.getUserMedia({ audio: true }).then(function (st) { micStream = st; }, function () {});
+  }
+  /* only used when the recognition could not record while the stream was held (then it is fetched again later) */
+  function releaseMic(force) {
+    if (force !== true) return;
+    if (micStream) { micStream.getTracks().forEach(function (t) { t.stop(); }); micStream = null; }
+  }
+  document.addEventListener("visibilitychange", function () { if (document.hidden) stopListening(); });
+  /* after the NPC has spoken: listen by itself (not while the page is hidden or already listening) */
+  function autoListen() {
+    if (!opts.auto || !SR || !run || run.done || listening || document.hidden) return;
+    listen(true);
+  }
+  function listen(auto) {
     if (!SR || !run || run.done) return;
-    if (listening) { clearTimeout(stopTimer); userStop = true; stopListening(); return; }
+    if (listening) { if (auto === true) return; clearTimeout(stopTimer); userStop = true; stopListening(); return; }
     micError = ""; micState = "wait"; heardNow = ""; userStop = false;
     listening = true;           // shown as listening at once, the mic follows when the voice is quiet
     rerender();
@@ -689,6 +710,7 @@
     if (test && test.on) { clearTimeout(stopTimer); userStop = true; stopListening(); return; }
     userStop = false;
     test = { log: [], text: "", on: true };
+    holdMic();
     micError = "";
     var t0 = Date.now(), add = function (s) { test.log.push(((Date.now() - t0) / 1000).toFixed(1) + " s: " + s); };
     add(T("Start ({l})", { l: LANGS[langIx] }));
@@ -721,10 +743,9 @@
     html += '<div class="panel sm-sec talk-intro"><div class="sm-head"><p class="eyebrow">' + T("Sprechen") + ' · <span lang="ar" dir="rtl">الْمُحَادَثَةُ</span></p>' +
       "<h3>" + T("Ein echtes Gespräch auf Arabisch") + "</h3>" +
       '<p class="sm-note">' + T("Dein Gegenüber stellt eine Frage und spricht sie vor. Tippe auf das Mikrofon und antworte laut auf Arabisch. Es versteht, was du sagst, reagiert darauf und fragt weiter – wie in einem echten Gespräch.") + "</p>" +
-      (!SR ? '<p class="talk-warn">' + T("Dieser Browser hat keine Spracherkennung. Nimm Chrome (Android, Windows, Mac) oder Safari (iPhone, iPad, Mac). Bis dahin kannst du die Antworten tippen.") + "</p>" : "") +
+      (!SR ? '<p class="talk-warn">' + T("Dieser Browser hat keine Spracherkennung. Nimm Chrome (Android, Windows, Mac) oder Safari (iPhone, iPad, Mac).") + "</p>" : "") +
       (!TTS ? '<p class="talk-warn">' + T("Dieser Browser kann nicht vorlesen. Die Fragen stehen dann nur als Text da.") + "</p>" : "") +
-      modeChooser() +
-      (SR && mode() === "mic" ? testBox() + permHelp() : "") +
+      (SR ? testBox() + permHelp() : "") +
       "</div>" +
       (profileGender() ? "" : '<div class="talk-g"><span>' + T("Ich bin:") + '</span><div class="chips">' +
         [["m", "Bruder"], ["f", "Schwester"]].map(function (x) { return '<button type="button" class="chip" data-talk-g="' + x[0] + '" aria-pressed="' + (gd === x[0]) + '">' + esc(T(x[1])) + "</button>"; }).join("") + "</div></div>") +
@@ -760,13 +781,6 @@
     return '<details class="talk-perm"><summary>' + T("Fragt es jedes Mal nach dem Mikrofon? So erlaubst du es dauerhaft") + "</summary><ol>" +
       steps.filter(Boolean).map(function (x) { return "<li>" + esc(x) + "</li>"; }).join("") + "</ol></details>";
   }
-  function modeChooser() {
-    return '<div class="talk-mode"><span>' + T("So sprichst du:") + '</span><div class="chips">' +
-      '<button type="button" class="chip" data-talk-mode="kbd" aria-pressed="' + (mode() === "kbd") + '">⌨️ ' + T("Diktat der Tastatur") + "</button>" +
-      (SR ? '<button type="button" class="chip" data-talk-mode="mic" aria-pressed="' + (mode() === "mic") + '">🎙️ ' + T("Mikrofon der App") + "</button>" : "") + "</div>" +
-      "<small>" + (mode() === "kbd" ? T("Tippe ins Antwortfeld, stell die arabische Tastatur ein (🌐) und tippe auf das Mikrofon der Tastatur 🎤. Was du sagst, erscheint als Text und wird nach einer kurzen Pause von selbst geschickt. Die App fragt dabei nicht nach dem Mikrofon.")
-        : T("Tippe auf das große Mikrofon und sprich. Der Browser fragt nach der Erlaubnis für das Mikrofon.")) + "</small></div>";
-  }
   function testBox() {
     var on = test && test.on;
     return '<div class="talk-test"><button type="button" class="btn btn-sm" data-talk-test>' + (on ? T("Test beenden") : T("🎙️ Mikrofon testen")) + "</button>" +
@@ -778,7 +792,8 @@
   function chat() {
     var sc = run.sc, gd = run.g, n = sc.npc[gd], st = stepOf();
     var html = '<div class="talk-top"><button type="button" class="linkish ar-back" data-talk-back>← ' + T("Alle Situationen") + "</button>" +
-      '<label class="talk-de"><input type="checkbox" data-talk-de' + (opts.de ? " checked" : "") + "> " + T("Deutsch zeigen") + "</label></div>" +
+      '<span class="talk-opts"><label class="talk-de"><input type="checkbox" data-talk-auto' + (opts.auto ? " checked" : "") + "> " + T("Automatisch zuhören") + "</label>" +
+      '<label class="talk-de"><input type="checkbox" data-talk-de' + (opts.de ? " checked" : "") + "> " + T("Deutsch zeigen") + "</label></span></div>" +
       '<div class="panel talk-head">' + avatar(n.name, gd) + "<div><strong>" + esc(n.de) + "</strong> " + ar(n.name) + "<small>" + esc(T(g(sc.de, gd))) + "</small></div></div>";
     html += '<ol class="talk-log" aria-live="polite">' + run.log.map(function (m, i) {
       if (m.who === "note") return '<li class="talk-note">' + esc(m.de) + "</li>";
@@ -800,86 +815,48 @@
     html += '<div class="talk-controls">' +
       (run.showHint || st.k === "greetFirst" ? '<div class="talk-hint"><span>' + T("So kannst du antworten:") + "</span> " + ar(g(st.hint, gd)) +
         (opts.de ? "<small>" + esc(g(st.hintDe, gd)) + "</small>" : "") + '<button type="button" class="linkish" data-talk-hear>' + T("anhören") + "</button></div>" : "") +
-      (mode() === "kbd" ? kbdBox() : micBox()) +
+      micBox() +
       '<div class="talk-more"><button type="button" class="linkish" data-talk-again>' + T("Frage nochmal anhören") + "</button>" +
-      (mode() === "mic" && SR && !typing && !micError ? '<button type="button" class="linkish" data-talk-typing>' + T("Stattdessen tippen") + "</button>" : "") +
       (run.showHint || st.k === "greetFirst" ? "" : '<button type="button" class="linkish" data-talk-help>' + T("Hilfe") + "</button>") +
-      '<button type="button" class="linkish" data-talk-skip>' + T("Überspringen") + "</button>" +
-      '<button type="button" class="linkish" data-talk-mode="' + (mode() === "kbd" ? "mic" : "kbd") + '"' + (mode() === "kbd" && !SR ? " hidden" : "") + ">" +
-        (mode() === "kbd" ? T("Zum App-Mikrofon wechseln") : T("Zum Tastatur-Diktat wechseln")) + "</button></div></div>";
+      '<button type="button" class="linkish" data-talk-skip>' + T("Überspringen") + "</button></div></div>";
     return html;
-  }
-  function kbdBox() {
-    return '<form class="talk-kbd" data-talk-type><textarea id="talk-kbd" rows="2" lang="ar" dir="rtl" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" enterkeyhint="send" placeholder="' +
-      esc(T("Hier tippen, dann 🎤 auf der arabischen Tastatur")) + '" aria-label="' + esc(T("Antwort")) + '"></textarea><button type="submit" class="btn btn-primary btn-sm">' + T("Senden") + "</button></form>" +
-      '<p class="talk-live" id="talk-live"></p>';
   }
   function micBox() {
     return '<p class="talk-live' + (listening ? (heardNow ? " heard" : " on") : micError ? " warn" : "") + '" id="talk-live">' +
         esc(listening ? heardNow || (micState === "wait" ? T("Einen Moment …") : T("Mikrofon an – sprich jetzt …")) : micError || "") + "</p>" +
       (SR ? '<button type="button" class="talk-mic' + (listening ? " on" : "") + '" data-talk-mic aria-label="' + esc(listening ? T("Fertig") : T("Mikrofon – jetzt antworten")) + '">' +
         '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15a3 3 0 0 0 3-3V6a3 3 0 0 0-6 0v6a3 3 0 0 0 3 3zM18.5 11.5a6.5 6.5 0 0 1-13 0M12 18v3"/></svg>' +
-        "<span>" + (listening ? T("Fertig gesprochen? Tippen – oder kurz warten") : T("Tippen und antworten")) + "</span></button>" : "") +
-      (!SR || typing || micError ? '<form class="talk-type" data-talk-type><input type="text" lang="ar" dir="rtl" placeholder="' + esc(T("Antwort auf Arabisch tippen")) + '" aria-label="' + esc(T("Antwort")) + '"><button type="submit" class="btn btn-sm">' + T("Senden") + "</button></form>" : "");
+        "<span>" + (listening ? T("Ich höre zu – sprich einfach. (Tippen = fertig)") : T("Tippen und antworten")) + "</span></button>" : "");
   }
   function wire(body, rr) {
     rerender = function () { rr(); };
     $all("[data-talk-g]", body).forEach(function (b) { b.addEventListener("click", function () { opts.g = b.getAttribute("data-talk-g"); keep(); rr(); }); });
     $all("[data-talk-level]", body).forEach(function (b) { b.addEventListener("click", function () { opts.level = +b.getAttribute("data-talk-level"); rr(); }); });
     $all("[data-talk-start]", body).forEach(function (b) { b.addEventListener("click", function () { begin(b.getAttribute("data-talk-start")); }); });
-    $all("[data-talk-back]", body).forEach(function (b) { b.addEventListener("click", function () { stopListening(); if (TTS) TTS.cancel(); run = null; micError = ""; rr(); }); });
-    $all("[data-talk-mode]", body).forEach(function (b) { b.addEventListener("click", function () { stopListening(); opts.mode = b.getAttribute("data-talk-mode"); keep(); rr(); }); });
-    /* keyboard dictation: what arrives in the field is sent by itself 2.5 s after the last change */
-    var kb = $("#talk-kbd", body), kbTimer = null;
-    if (kb) {
-      var sendKb = function () {
-        clearTimeout(kbTimer);
-        var v = kb.value.trim();
-        if (!v || !run || run.done) return;
-        kb.value = "";
-        kb.blur();                 // ends the dictation, so the voice of the NPC is not dictated as well
-        answer([v]);
-      };
-      kb.addEventListener("input", function (e) {
-        clearTimeout(kbTimer);
-        var live = $("#talk-live", body);
-        if (e.isComposing) return;
-        if (kb.value.trim()) {
-          if (live) { live.textContent = T("Wird gleich geschickt … (weiter sprechen oder „Senden“)"); live.className = "talk-live on"; }
-          kbTimer = setTimeout(sendKb, 2500);
-        }
-      });
-      kb.addEventListener("keydown", function (e) { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); sendKb(); } });
-      kb.addEventListener("focus", function () { if (TTS) TTS.cancel(); });
-      kb.form.addEventListener("submit", function (e) { e.preventDefault(); sendKb(); });
-    }
-    var ty = $("[data-talk-typing]", body);
-    if (ty) ty.addEventListener("click", function () { typing = true; rr(); var i = $("[data-talk-type] input", body.ownerDocument); if (i) i.focus(); });
+    $all("[data-talk-back]", body).forEach(function (b) { b.addEventListener("click", function () { userStop = true; stopListening(); releaseMic(); if (TTS) TTS.cancel(); run = null; micError = ""; rr(); }); });
+    var au = $("[data-talk-auto]", body);
+    if (au) au.addEventListener("change", function () { opts.auto = au.checked; keep(); if (opts.auto) autoListen(); });
     var mt = $("[data-talk-test]", body);
     if (mt) mt.addEventListener("click", micTest);
     var de = $("[data-talk-de]", body);
     if (de) de.addEventListener("change", function () { opts.de = de.checked; keep(); rr(); });
-    $all("[data-talk-play]", body).forEach(function (b) { b.addEventListener("click", function () { var m = run && run.log[+b.getAttribute("data-talk-play")]; if (m) speak(m.ar, run.g); }); });
+    /* listening again after hearing something once more */
+    function hearThen(text) { if (listening) { userStop = true; stopListening(); } speak(text, run.g).then(autoListen); }
+    $all("[data-talk-play]", body).forEach(function (b) { b.addEventListener("click", function () { var m = run && run.log[+b.getAttribute("data-talk-play")]; if (m) hearThen(m.ar); }); });
     var mic = $("[data-talk-mic]", body);
-    if (mic) mic.addEventListener("click", listen);
+    if (mic) mic.addEventListener("click", function () { listen(false); });
     var again = $("[data-talk-again]", body);
     if (again) again.addEventListener("click", function () {
       var last = null;
       run.log.forEach(function (m) { if (m.who === "npc") last = m; });
-      if (last) speak(last.ar, run.g);
+      if (last) hearThen(last.ar);
     });
     var help = $("[data-talk-help]", body);
     if (help) help.addEventListener("click", function () { run.showHint = true; rr(); });
     var hear = $("[data-talk-hear]", body);
-    if (hear) hear.addEventListener("click", function () { speak(g(stepOf().hint, run.g), run.g); });
+    if (hear) hear.addEventListener("click", function () { hearThen(g(stepOf().hint, run.g)); });
     var sk = $("[data-talk-skip]", body);
     if (sk) sk.addEventListener("click", skip);
-    var form = $("form.talk-type[data-talk-type]", body);
-    if (form) form.addEventListener("submit", function (e) {
-      e.preventDefault();
-      var v = $("input", form).value.trim();
-      if (v) answer([v]);
-    });
     /* the newest message and the microphone in view, like in a chat */
     var end = $(".talk-controls, .talk-end", body);
     if (end && run && end.scrollIntoView) end.scrollIntoView({ block: "end" });
@@ -887,7 +864,7 @@
 
   window.FIQH_TALK = {
     pane: pane, wire: wire, SCENES: SCENES, LEVELS: LEVELS, KINDS: KINDS, number: number, norm: norm,
-    /* an answer as if spoken (tests, typing) */
+    /* an answer as if spoken (tests) */
     say: function (text) { answer([text]); },
     begin: begin, state: function () { return run; }
   };

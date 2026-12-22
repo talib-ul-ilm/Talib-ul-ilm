@@ -277,9 +277,10 @@ In jeder Quiz-Runde (Fiqh, Taǧwīd und Arabisch, Themen- wie gemischter Modus) 
 - **Ergebnis:** 2 Punkte für eine Antwort auf Anhieb, 1 für eine spätere. Am Ende stehen die Tipps (z. B. „Ganzer Satz: عُمْرِي … سَنَةً“) und das Gesagte (Name, Land, Stadt). Das beste Ergebnis je Situation steht in `fiqh:talk`.
 - **Brüder sprechen mit Brüdern, Schwestern mit Schwestern.** Das Geschlecht kommt aus dem Spielerprofil, sonst wählt man es selbst („Ich bin: Bruder | Schwester“, `fiqh:talkopts`). Die Texte haben `{m|f}`-Formen (حَالُكَ / حَالُكِ).
 - **Stufe 1 (Anfänger):** Begrüßen und ins Gespräch kommen. 4 Situationen: nach dem Gebet in der Moschee (Yūsuf/Maryam), erster Tag an der Universität (Ḥāmid/Ḫadīǧa, man grüßt selbst zuerst), erste Stunde beim Lehrer (Ustāḏ ʿUmar/Ustāḏa Fāṭima), im Flugzeug nach Medina (Saʿīd/Sāra). Stufe 2 und 3 sind angekündigt.
-- **Zwei Wege zu sprechen** (`mode()`, gemerkt in `fiqh:talkopts`):
-  - **⌨️ Diktat der Tastatur.** Standard auf iPhone/iPad. Man tippt ins Antwortfeld, wählt die arabische Tastatur und tippt auf deren Mikrofon 🎤. Der Text wird 2,5 s nach der letzten Änderung von selbst geschickt (oder mit „Senden“/Enter). Danach verliert das Feld den Fokus, damit die Stimme der Figur nicht mitdiktiert wird. Die Website fragt dabei nie nach dem Mikrofon, das Diktat gehört zum System.
-  - **🎙️ Mikrofon der App**: die Spracherkennung des Browsers, Standard auf Android und am Computer.
+- **Nur Sprechen, wie ein echtes Gespräch:** Es gibt keine Tastatur und kein Textfeld.
+  - Sobald die Figur ausgesprochen hat, hört die App von selbst zu (`autoListen`, „Automatisch zuhören“, an in `fiqh:talkopts.auto`). Muss man selbst zuerst sprechen (grüßen), hört sie sofort zu. Das Mikrofon-Symbol ist nur noch zum Beenden oder Neustarten.
+  - **Mikrofon-Erlaubnis nur einmal (iPhone/iPad):** Beim ersten Gespräch oder Mikrofon-Test (ein Tippen) öffnet die App das Mikrofon mit `getUserMedia`. Sie hält es offen, solange die App läuft (`holdMic`), auch über Gesprächsende, „zurück“ und Hintergrund hinweg. So fragt Safari nicht vor jeder Antwort neu. Nur wenn iOS den Zugriff selbst beendet, wird er neu geholt. Kann die Erkennung bei gehaltenem Mikrofon nicht aufnehmen (`audio-capture`), wird es freigegeben und einmal neu versucht.
+  - Über App-Starts hinweg merkt sich nur Safari die Erlaubnis: „aA“ → Website-Einstellungen → Mikrofon → Erlauben.
 - **Auf jede Art von Antwort vorbereitet** (`answer`):
   - **Gegenfragen** (وَأَنْتَ؟ مَا اسْمُكَ؟ كَمْ عُمْرُكَ؟ مِنْ أَيْنَ أَنْتَ؟ …) beantwortet die Figur mit eigenen Angaben. Jede Figur hat Alter, Land und Stadt (`npc.age/from/city`).
   - **Wiederholung** (مَاذَا؟ مَرَّةً أُخْرَى، لَمْ أَفْهَمْ، بِبُطْءٍ): Die Figur spricht langsamer. Bei „لَا أَعْرِفُ“ hilft sie. Dank und Gruß zwischendurch erwidert sie. Nichts davon zählt als Fehler.
@@ -293,7 +294,6 @@ In jeder Quiz-Runde (Fiqh, Taǧwīd und Arabisch, Themen- wie gemischter Modus) 
   - Safaris wiederholte, wachsende Teilergebnisse werden nicht doppelt gezählt (`collect`).
   - Eine Statuszeile zeigt „Mikrofon an – sprich jetzt“, dann den erkannten Text live. Kommt nach 5 s nichts vom Mikrofon, erscheint ein Hinweis.
   - Fehlercodes werden erklärt; auf dem iPhone mit dem Hinweis auf die Diktierfunktion. Wird `ar-SA` nicht unterstützt, folgen `ar` und `ar-EG`.
-  - Bei jedem Fehler und über „Stattdessen tippen“ kann man die Antwort auch tippen.
 - **Safari auf iPhone/iPad:**
   - Safari setzt manchmal die vorige Erkennung vor die neue („وعليكم السلام … واسمي علي“). Schon Gehörtes wird deshalb vorne abgeschnitten (`fresh`).
   - Wiederholt das Gerät nur eine schon verstandene Antwort, zählt das nicht als Fehlversuch.
@@ -303,7 +303,7 @@ In jeder Quiz-Runde (Fiqh, Taǧwīd und Arabisch, Themen- wie gemischter Modus) 
   - „nicht verstanden“ sagt jetzt, was fehlte („gehört, aber keinen Namen erkannt“).
 - **Dauerhafte Mikrofon-Erlaubnis** kann eine Website nicht selbst setzen. Die Auswahlseite erklärt je Gerät, wo man sie einstellt (Safari: „aA“ → Website-Einstellungen → Mikrofon → Erlauben; Chrome: Schloss-Symbol). In der Home-Bildschirm-App fragt iOS einmal pro App-Start.
 - **Mikrofon testen** (Auswahlseite): zeigt mit Zeitstempel, was ankommt: Erkennung läuft, Mikrofon nimmt auf, Sprache erkannt, erkannter Text oder Fehler. So lässt sich auf jedem Gerät sehen, woran es hängt.
-- **Ohne Spracherkennung** (z. B. Firefox) oder wenn das Mikrofon verboten ist: Die Antwort kann getippt werden. Spracherkennung gibt es in Chrome und Safari. Chrome schickt die Aufnahme dafür an Google.
+- **Ohne Spracherkennung** (z. B. Firefox) erscheint der Hinweis, Chrome oder Safari zu nehmen. Chrome schickt die Aufnahme für die Erkennung an Google.
 
 ## Arabisch-Liga: jede Woche gleich schwer
 
