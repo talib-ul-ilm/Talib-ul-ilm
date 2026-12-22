@@ -107,26 +107,41 @@
     return null;
   }
   var SKIP = ["انا", "من", "اسمي", "اسمى", "مدينه", "بلد", "في", "اسكن", "يا", "هو", "هي", "السلام", "عليكم", "اهلا", "مرحبا", "و"];
-  /* what follows a marker word, e.g. the name after اسمي, the city after من */
+  /* words that are never a name, a country or a city: question words, greetings, thanks, the marker words … */
+  var STOP = ["ماذا", "شو", "ايش", "اين", "وين", "كيف", "متى", "لماذا", "هل", "ما", "انت", "انتي", "حضرتك", "شكرا", "جزيلا", "مع", "السلامه",
+    "نعم", "لا", "اعرف", "ادري", "افهم", "فهمت", "مره", "اخرى", "ثانيه", "عفوا", "حالك", "عمرك", "اسمك", "عمري", "اسمي", "اسمى", "سنه", "سنوات",
+    "عام", "الحمد", "لله", "الحمدلله", "بخير", "تعبان", "جيد", "طيب", "تمام", "صباح", "مساء", "الخير", "النور", "امان", "الله", "اللقاء", "الى",
+    "كذلك", "ايضا", "اعد", "عيد", "كرر", "ببطء", "قلت", "تقول", "بلد", "بلدي", "مدينتي", "اسكن", "اعيش", "هنا", "الان", "جزاك", "خيرا", "بارك", "فيك"];
+  function stopWord(w) {
+    if (SKIP.indexOf(w) !== -1 || STOP.indexOf(w) !== -1) return true;
+    var bare = w.length > 2 && (w[0] === "و" || w[0] === "ف") ? w.slice(1) : null;
+    return !!bare && (SKIP.indexOf(bare) !== -1 || STOP.indexOf(bare) !== -1) || !!(UNITS[w] || TENS[w] || /^\d+$/.test(w));
+  }
+  /* what follows a marker word, e.g. the name after اسمي, the city after من – it ends at the next stop word
+     (اِسْمِي عَلِيٌّ وَعُمْرِي … → عَلِيٌّ) */
   function after(s, markers) {
     var ws = words(s);
     for (var i = 0; i < ws.length; i++) {
       /* also with و or ف in front: واسمي علي, وانا من … */
       var w = ws[i], bare = w.length > 2 && (w[0] === "و" || w[0] === "ف") ? w.slice(1) : w;
       if (markers.indexOf(w) !== -1 || markers.indexOf(bare) !== -1) {
-        var rest = ws.slice(i + 1).filter(function (x) { return SKIP.indexOf(x) === -1 && SKIP.indexOf(x.replace(/^و/, "")) === -1; });
-        if (rest.length) return rest.slice(0, 2).join(" ");
+        var j = i + 1, out = [];
+        while (j < ws.length && (ws[j] === "مدينه" || ws[j] === "يا")) j++;
+        while (j < ws.length && out.length < 2 && !stopWord(ws[j])) out.push(ws[j++]);
+        if (out.length) return out.join(" ");
       }
     }
     return null;
   }
+  /* an answer of one or two words without marker: only if none of them is a stop word */
   function shortAnswer(s) {
-    var ws = words(s).filter(function (w) { return SKIP.indexOf(w) === -1; });
-    return ws.length && ws.length <= 2 ? ws.join(" ") : null;
+    var ws = words(s);
+    return ws.length && ws.length <= 2 && !ws.some(stopWord) ? ws.join(" ") : null;
   }
   /* the recognised words as they came, for display (without the marker words) */
   function show(s) { return String(s).trim(); }
 
+  function pick(list) { return list[Math.floor(Math.random() * list.length)]; }
   /* ---------- what an answer is: kind → understand(text, gender) = null | { ok, react, tip, slot } ---------- */
   var SALAM = ["السلام عليكم", "سلام عليكم", "السلام عليكم ورحمه الله", "السلام"];
   var KINDS = {
@@ -153,10 +168,11 @@
       return null;
     },
     name: function (t, gd) {
-      var n = after(t, ["اسمي", "اسمى", "انا"]) || shortAnswer(t);
+      var marked = after(t, ["اسمي", "اسمى", "انا"]), n = marked || shortAnswer(t);
       if (!n || lookup(n, COUNTRIES) || number(n) || has(n, ["بخير", "الحمد", "شكرا", "نعم", "لا"])) return null;
       var full = has(t, ["اسمي", "اسمى"]);
-      return { ok: true, slot: n, react: g("تَشَرَّفْنَا يَا ", gd) + n + "!", rde: "Sehr erfreut, " + n + "!", tip: full ? "" : T("Ganzer Satz: اِسْمِي … (Ich heiße …)") };
+      var v = pick([["تَشَرَّفْنَا يَا " + n + "!", "Sehr erfreut, " + n + "!"], ["أَهْلًا وَسَهْلًا يَا " + n + "!", "Herzlich willkommen, " + n + "!"], ["مَرْحَبًا يَا " + n + "، اسْمٌ جَمِيلٌ!", "Hallo, " + n + ", ein schöner Name!"]]);
+      return { ok: true, weak: !marked, slot: n, react: v[0], rde: v[1], tip: full ? "" : T("Ganzer Satz: اِسْمِي … (Ich heiße …)") };
     },
     hal: function (t, gd) {
       var back = has(t, ["وانت", "وانتي", "وانتم", "كيف حالك", "وكيف حالك", "وحضرتك", "وانت كيف"]);
@@ -178,15 +194,18 @@
       if (!c && has(t, ["اسمي", "اسمى", "عمري", "بخير", "الحمد"])) return null;
       var said = c || after(t, ["من"]) || shortAnswer(t);
       if (!said || lookup(said, CITIES) && !c) return null;
+      var weak = !c;
       var nis = !has(t, ["من"]) && c;
-      return { ok: true, slot: c || said, react: "أَهْلًا وَسَهْلًا! " + (c ? c + " بَلَدٌ جَمِيلٌ." : said + "، مَا شَاءَ اللَّهُ."), rde: "Herzlich willkommen! " + (c ? "Ein schönes Land." : "Mā šāʾ Allāh."), tip: has(t, ["انا"]) || nis ? "" : T("Ganzer Satz: أَنَا مِنْ … (Ich komme aus …)") };
+      return { ok: true, weak: weak, slot: c || said, react: c ? pick(["أَهْلًا وَسَهْلًا! " + c + " بَلَدٌ جَمِيلٌ.", "مَا شَاءَ اللَّهُ، " + c + "! بَلَدٌ جَمِيلٌ."]) : "أَهْلًا وَسَهْلًا! " + said + "، مَا شَاءَ اللَّهُ.", rde: "Herzlich willkommen! " + (c ? "Ein schönes Land." : "Mā šāʾ Allāh."), tip: has(t, ["انا"]) || nis ? "" : T("Ganzer Satz: أَنَا مِنْ … (Ich komme aus …)") };
     },
     city: function (t) {
       var c = lookup(t, CITIES);
       if (!c && has(t, ["اسمي", "اسمى", "عمري", "بخير", "الحمد"])) return null;
+      /* a country instead of a city is no city (answer() then asks again for the city) */
+      if (!c && lookup(t, COUNTRIES, true)) return null;
       var said = c || after(t, ["من", "مدينه", "في"]) || shortAnswer(t);
       if (!said || has(said, ["مدينه"])) return null;
-      return { ok: true, slot: c || said, react: "مَا شَاءَ اللَّهُ! " + (c ? c + " مَدِينَةٌ جَمِيلَةٌ." : said + "، جَمِيلٌ!"), rde: c ? "Mā šāʾ Allāh! Eine schöne Stadt." : "Mā šāʾ Allāh, schön!", tip: has(t, ["انا", "من"]) ? "" : T("Ganzer Satz: أَنَا مِنْ … (Ich komme aus …)") };
+      return { ok: true, weak: !c, slot: c || said, react: "مَا شَاءَ اللَّهُ! " + (c ? c + pick([" مَدِينَةٌ جَمِيلَةٌ.", " مَدِينَةٌ مَعْرُوفَةٌ."]) : said + "، جَمِيلٌ!"), rde: c ? "Mā šāʾ Allāh! Eine schöne Stadt." : "Mā šāʾ Allāh, schön!", tip: has(t, ["انا", "من"]) ? "" : T("Ganzer Satz: أَنَا مِنْ … (Ich komme aus …)") };
     },
     yes: function (t) {
       if (has(t, ["نعم", "اجل", "طبعا", "تفضل", "تفضلي", "اي نعم", "بلى", "ايوه", "ايه"])) return { ok: true, react: "شُكْرًا جَزِيلًا!", rde: "Vielen Dank!" };
@@ -210,7 +229,7 @@
   var SCENES = [
     { id: "masjid", level: 1, ar: "بَعْدَ الصَّلَاةِ فِي الْمَسْجِدِ", de: "Nach dem Gebet in der Moschee",
       what: { m: "Ein Bruder spricht dich nach dem Gebet an.", f: "Eine Schwester spricht dich nach dem Gebet an." },
-      npc: { m: { name: "يُوسُفُ", de: "Yūsuf" }, f: { name: "مَرْيَمُ", de: "Maryam" } },
+      npc: { m: { name: "يُوسُفُ", de: "Yūsuf", age: 24 }, f: { name: "مَرْيَمُ", de: "Maryam", age: 22 }, from: ["مِصْرَ", "Ägypten"], city: ["الْقَاهِرَةِ", "Kairo"] },
       steps: [
         { k: "salamReply", say: "السَّلَامُ عَلَيْكُمْ وَرَحْمَةُ اللَّهِ!", de: "Friede sei mit dir und die Barmherzigkeit Allahs!", hint: "وَعَلَيْكُمُ السَّلَامُ وَرَحْمَةُ اللَّهِ.", hintDe: "Und mit euch sei Friede und die Barmherzigkeit Allahs." },
         { k: "name", say: "تَقَبَّلَ اللَّهُ! أَنَا {يُوسُفُ|مَرْيَمُ}. مَا اسْمُ{كَ|كِ}؟", de: "Möge Allah (dein Gebet) annehmen! Ich bin {Yūsuf|Maryam}. Wie heißt du?", hint: "اِسْمِي {أَحْمَدُ|عَائِشَةُ}.", hintDe: "Ich heiße {Aḥmad|ʿĀʾiša}." },
@@ -221,7 +240,7 @@
       ] },
     { id: "jamia", level: 1, ar: "الْيَوْمُ الْأَوَّلُ فِي الْجَامِعَةِ", de: "Erster Tag an der Universität",
       what: { m: "Neben dir sitzt ein neuer Student. Sprich ihn zuerst an!", f: "Neben dir sitzt eine neue Studentin. Sprich sie zuerst an!" },
-      npc: { m: { name: "حَامِدٌ", de: "Ḥāmid" }, f: { name: "خَدِيجَةُ", de: "Ḫadīǧa" } },
+      npc: { m: { name: "حَامِدٌ", de: "Ḥāmid", age: 20 }, f: { name: "خَدِيجَةُ", de: "Ḫadīǧa", age: 20 }, from: ["إِنْدُونِيسِيَا", "Indonesien"], city: ["جَاكَرْتَا", "Jakarta"] },
       steps: [
         { k: "greetFirst", intro: "Begrüße {ihn|sie}: z. B. السَّلَامُ عَلَيْكُمْ oder مَرْحَبًا.", hint: "السَّلَامُ عَلَيْكُمْ!", hintDe: "Friede sei mit euch!" },
         { k: "name", say: "أَنَا {حَامِدٌ، طَالِبٌ جَدِيدٌ|خَدِيجَةُ، طَالِبَةٌ جَدِيدَةٌ}. وَمَا اسْمُ{كَ|كِ}؟", de: "Ich bin {Ḥāmid, ein neuer Student|Ḫadīǧa, eine neue Studentin}. Und wie heißt du?", hint: "اِسْمِي {إِبْرَاهِيمُ|زَيْنَبُ}.", hintDe: "Ich heiße {Ibrāhīm|Zainab}." },
@@ -232,7 +251,7 @@
       ] },
     { id: "ustadh", level: 1, ar: "الدَّرْسُ الْأَوَّلُ مَعَ {الْأُسْتَاذِ|الْأُسْتَاذَةِ}", de: "Erste Stunde {beim Lehrer|bei der Lehrerin}",
       what: { m: "Dein neuer Arabischlehrer lernt dich kennen.", f: "Deine neue Arabischlehrerin lernt dich kennen." },
-      npc: { m: { name: "الْأُسْتَاذُ عُمَرُ", de: "Ustāḏ ʿUmar" }, f: { name: "الْأُسْتَاذَةُ فَاطِمَةُ", de: "Ustāḏa Fāṭima" } },
+      npc: { m: { name: "الْأُسْتَاذُ عُمَرُ", short: "عُمَرُ", de: "Ustāḏ ʿUmar", age: 45 }, f: { name: "الْأُسْتَاذَةُ فَاطِمَةُ", short: "فَاطِمَةُ", de: "Ustāḏa Fāṭima", age: 40 }, from: ["سُورِيَا", "Syrien"], city: ["دِمَشْقَ", "Damaskus"] },
       steps: [
         { k: "morningReply", say: "صَبَاحُ الْخَيْرِ!", de: "Guten Morgen!", hint: "صَبَاحُ النُّورِ يَا {أُسْتَاذُ|أُسْتَاذَةُ}.", hintDe: "Guten Morgen (wörtl.: Morgen des Lichts), {Herr Lehrer|Frau Lehrerin}." },
         { k: "name", say: "أَهْلًا وَسَهْلًا فِي الدَّرْسِ! أَنَا {الْأُسْتَاذُ عُمَرُ|الْأُسْتَاذَةُ فَاطِمَةُ}. مَا اسْمُ{كَ|كِ}؟", de: "Herzlich willkommen im Unterricht! Ich bin {Ustāḏ ʿUmar|Ustāḏa Fāṭima}. Wie heißt du?", hint: "اِسْمِي {يُونُسُ|سُمَيَّةُ}.", hintDe: "Ich heiße {Yūnus|Sumayya}." },
@@ -244,7 +263,7 @@
       ] },
     { id: "tayyara", level: 1, ar: "فِي الطَّائِرَةِ إِلَى الْمَدِينَةِ", de: "Im Flugzeug nach Medina",
       what: { m: "Ein Mann aus Ägypten möchte sich neben dich setzen.", f: "Eine Frau aus Ägypten möchte sich neben dich setzen." },
-      npc: { m: { name: "سَعِيدٌ", de: "Saʿīd" }, f: { name: "سَارَةُ", de: "Sāra" } },
+      npc: { m: { name: "سَعِيدٌ", de: "Saʿīd", age: 35 }, f: { name: "سَارَةُ", de: "Sāra", age: 30 }, from: ["مِصْرَ", "Ägypten"], city: ["الْإِسْكَنْدَرِيَّةِ", "Alexandria"] },
       steps: [
         { k: "yes", say: "السَّلَامُ عَلَيْكُمْ! هَلْ هَذَا الْمَقْعَدُ فَارِغٌ؟", de: "Friede sei mit dir! Ist dieser Platz frei?", hint: "وَعَلَيْكُمُ السَّلَامُ. نَعَمْ، {تَفَضَّلْ|تَفَضَّلِي}.", hintDe: "Und mit euch sei Friede. Ja, bitte (setz dich)." },
         { k: "hal", say: "أَنَا {سَعِيدٌ|سَارَةُ} مِنْ مِصْرَ. كَيْفَ حَالُ{كَ|كِ}؟", de: "Ich bin {Saʿīd|Sāra} aus Ägypten. Wie geht es dir?", hint: "الْحَمْدُ لِلَّهِ، بِخَيْرٍ. وَ{أَنْتَ|أَنْتِ}؟", hintDe: "Allah sei Dank, gut. Und dir?" },
@@ -264,9 +283,13 @@
     if (!BEST[id] || pct > BEST[id]) BEST[id] = pct;
     try { localStorage.setItem("fiqh:talk", JSON.stringify(BEST)); } catch (e) {}
   }
-  var opts = { level: 1, de: true, g: "" };
-  try { var so = JSON.parse(localStorage.getItem("fiqh:talkopts") || "null"); if (so) { opts.de = so.de !== false; opts.g = so.g === "f" ? "f" : so.g === "m" ? "m" : ""; } } catch (e) {}
-  function keep() { try { localStorage.setItem("fiqh:talkopts", JSON.stringify({ de: opts.de, g: opts.g })); } catch (e) {} }
+  var opts = { level: 1, de: true, g: "", mode: "" };
+  try { var so = JSON.parse(localStorage.getItem("fiqh:talkopts") || "null"); if (so) { opts.de = so.de !== false; opts.g = so.g === "f" ? "f" : so.g === "m" ? "m" : ""; opts.mode = so.mode === "kbd" || so.mode === "mic" ? so.mode : ""; } } catch (e) {}
+  function keep() { try { localStorage.setItem("fiqh:talkopts", JSON.stringify({ de: opts.de, g: opts.g, mode: opts.mode })); } catch (e) {} }
+  /* how one speaks: "kbd" = the dictation of the device keyboard (🎤 on the Arabic keyboard) into the answer field –
+     reliable and without any microphone prompt of the website; "mic" = the speech recognition of the browser.
+     Default: keyboard on iPhone/iPad (Safari's recognition there is unreliable and asks again and again), else the microphone. */
+  function mode() { return opts.mode || (IOS || !SR ? "kbd" : "mic"); }
   /* brother or sister: from the player profile, else the own choice */
   function gender() {
     var S = window.FIQH_SOCIAL, m = S && S.mine && S.mine();
@@ -286,7 +309,7 @@
     var sa = function (list) { return list.filter(function (v) { return /SA/i.test(v.lang); })[0] || list[0]; };
     return pick.length ? sa(pick) : sa(voices);
   }
-  function speak(text, gd) {
+  function speak(text, gd, slow) {
     return new Promise(function (res) {
       if (!TTS || !text) { res(); return; }
       try {
@@ -295,7 +318,7 @@
         var v = voiceFor(gd);
         if (v) u.voice = v;
         u.lang = v ? v.lang : "ar-SA";
-        u.rate = 0.85;
+        u.rate = slow ? 0.65 : 0.85;
         u.pitch = gd === "f" ? 1.15 : 0.9;
         var done = false, fin = function () { if (!done) { done = true; res(); } };
         u.onend = fin; u.onerror = fin;
@@ -342,6 +365,85 @@
   var MISS = { salamReply: "keine Antwort auf den Gruß erkannt", greetFirst: "keinen Gruß erkannt", morningReply: "keine Antwort auf den Gruß erkannt",
     name: "keinen Namen erkannt", hal: "nicht erkannt, wie es dir geht", age: "keine Zahl erkannt", country: "kein Land erkannt",
     city: "keine Stadt erkannt", yes: "kein Ja oder Nein erkannt", bye: "keinen Abschied erkannt" };
+
+  /* ---------- prepared for any kind of answer ----------
+     besides the expected answer the learner may: ask back (وَأَنْتَ؟ مَا اسْمُكَ؟ كَمْ عُمْرُكَ؟ …), ask to repeat
+     (مَاذَا؟ مَرَّةً أُخْرَى، لَمْ أَفْهَمْ، بِبُطْءٍ), say „I don't know“, thank or greet in between, or say several
+     things at once (اِسْمِي عَلِيٌّ وَعُمْرِي عِشْرُونَ سَنَةً وَأَنَا مِنْ أَلْمَانِيَا) – then later questions are not asked again. */
+  var ASK = {
+    name: ["ما اسمك", "وما اسمك", "شو اسمك", "ايش اسمك", "اسمك", "من انت", "من انتي", "وانت ما اسمك"],
+    age: ["كم عمرك", "وكم عمرك", "عمرك"],
+    country: ["من اين انت", "من اين انتي", "وانت من اين", "من وين", "من اي بلد", "من اين حضرتك"],
+    city: ["من اي مدينه", "اي مدينه", "مدينتك", "وانت من اي مدينه"],
+    hal: ["كيف حالك", "وكيف حالك", "كيف الحال", "كيفك", "كيف انت", "كيف انتي"]
+  };
+  var AND_YOU = ["وانت", "وانتي", "وحضرتك", "انت", "انتي"];
+  var REPEAT = ["ماذا", "ماذا قلت", "ماذا تقول", "مره اخرى", "مره ثانيه", "اعد", "اعيد", "عيد", "كرر", "لو سمحت كرر", "لم افهم", "ما فهمت", "لا افهم", "مش فاهم", "ببطء", "شو", "نعم؟"];
+  var DONTKNOW = ["لا اعرف", "ما اعرف", "ما بعرف", "لا ادري", "مش عارف", "لست متاكد"];
+  var THANKS = ["شكرا", "شكرا جزيلا", "جزاك الله خيرا", "بارك الله فيك"];
+  /* the question again, said differently on the second try */
+  var ALT = {
+    salamReply: [["السَّلَامُ عَلَيْكُمْ!", "Friede sei mit dir!"]], morningReply: [["صَبَاحُ الْخَيْرِ!", "Guten Morgen!"]],
+    name: [["مَا اسْمُ{كَ|كِ}؟", "Wie heißt du?"], ["مَا اسْمُ{كَ|كِ} الْكَرِيمُ؟", "Wie ist dein werter Name?"]],
+    hal: [["كَيْفَ حَالُ{كَ|كِ}؟", "Wie geht es dir?"], ["كَيْفَ {أَنْتَ|أَنْتِ}؟", "Wie geht es dir?"]],
+    age: [["كَمْ عُمْرُ{كَ|كِ}؟", "Wie alt bist du?"], ["كَمْ سَنَةً عُمْرُ{كَ|كِ}؟", "Wie viele Jahre bist du alt?"]],
+    country: [["مِنْ أَيْنَ {أَنْتَ|أَنْتِ}؟", "Woher kommst du?"], ["مِنْ أَيِّ بَلَدٍ {أَنْتَ|أَنْتِ}؟", "Aus welchem Land kommst du?"]],
+    city: [["مِنْ أَيِّ مَدِينَةٍ {أَنْتَ|أَنْتِ}؟", "Aus welcher Stadt kommst du?"], ["فِي أَيِّ مَدِينَةٍ {تَسْكُنُ|تَسْكُنِينَ}؟", "In welcher Stadt wohnst du?"]],
+    yes: [["هَلْ هَذَا الْمَقْعَدُ فَارِغٌ؟", "Ist dieser Platz frei?"]], bye: [["مَعَ السَّلَامَةِ!", "Auf Wiedersehen!"]]
+  };
+  var NOTGOT = [["عَفْوًا، لَمْ أَفْهَمْ.", "Entschuldigung, ich habe dich nicht verstanden."], ["مَعْذِرَةً، لَمْ أَسْمَعْ جَيِّدًا.", "Verzeihung, ich habe nicht gut gehört."], ["عَفْوًا؟", "Wie bitte?"]];
+  function min(w) { return /^ال/.test(w) ? "مِنَ " + w : "مِنْ " + w; }
+  /* the NPC about itself */
+  function self(topic) {
+    var n = run.sc.npc[run.g], c = run.sc.npc;
+    if (topic === "name") return ["اِسْمِي " + (n.short || n.name) + ".", "Ich heiße " + n.de + "."];
+    if (topic === "age") return ["عُمْرِي " + years(n.age) + ".", "Ich bin " + n.age + " Jahre alt."];
+    if (topic === "country") return ["أَنَا " + min(c.from[0]) + ".", "Ich komme aus " + c.from[1] + "."];
+    if (topic === "city") return ["أَنَا " + min(c.city[0]) + ".", "Ich komme aus " + c.city[1] + "."];
+    if (topic === "hal") return ["أَنَا بِخَيْرٍ، الْحَمْدُ لِلَّهِ.", "Mir geht es gut, Allah sei Dank."];
+    return null;
+  }
+  /* did the learner ask the NPC something? → topic */
+  function askedBack(t, k) {
+    for (var topic in ASK) if (has(t, ASK[topic])) return topic;
+    if (has(t, AND_YOU) && /^(name|age|country|city|hal)$/.test(k)) return k;
+    return null;
+  }
+  /* other information in the same answer (only clear cases), for the steps still to come */
+  function extras(t, from) {
+    var out = {}, gd = run.g, steps = run.sc.steps;
+    for (var i = from; i < steps.length; i++) {
+      var k = steps[i].k, r = null;
+      if (k === "name" && has(t, ["اسمي", "اسمى"])) r = KINDS.name(t, gd);
+      else if (k === "age" && number(t) && has(t, ["عمري", "سنه", "سنوات", "عام"])) r = KINDS.age(t, gd);
+      else if (k === "country" && lookup(t, COUNTRIES, true)) r = KINDS.country(t, gd);
+      else if (k === "city" && lookup(t, CITIES) && (has(t, ["مدينه", "مدينتي", "اسكن", "اعيش"]) || !lookup(t, COUNTRIES, true) || norm(lookup(t, CITIES)) !== norm(lookup(t, COUNTRIES, true)))) r = KINDS.city(t, gd);
+      else if (k === "hal" && has(t, ["بخير", "الحمد لله", "الحمدلله", "تعبان", "مريض", "مريضه"])) r = KINDS.hal(t, gd);
+      if (r) out[k] = r;
+    }
+    return out;
+  }
+  /* clearly the answer to another of the five questions? → { k, r } */
+  function other(t, k) {
+    var gd = run.g, r;
+    if (k !== "age" && number(t) && has(t, ["عمري", "سنه", "سنوات", "عام"]) && (r = KINDS.age(t, gd))) return { k: "age", r: r };
+    if (k !== "name" && has(t, ["اسمي", "اسمى"]) && (r = KINDS.name(t, gd)) && !r.weak) return { k: "name", r: r };
+    if (k !== "country" && lookup(t, COUNTRIES, true) && !(k === "city" && lookup(t, CITIES)) && (r = KINDS.country(t, gd))) return { k: "country", r: r };
+    if (k !== "city" && k !== "country" && lookup(t, CITIES) && (r = KINDS.city(t, gd))) return { k: "city", r: r };
+    if (k !== "hal" && has(t, ["بخير", "الحمد لله", "الحمدلله", "تعبان", "مريض"]) && (r = KINDS.hal(t, gd))) return { k: "hal", r: r };
+    return null;
+  }
+  function npcSay(ar, de, slow) {
+    run.log.push({ who: "npc", ar: ar, de: de });
+    speak(ar, run.g, slow);
+  }
+  function question(st, alt) {
+    var a = ALT[st.k];
+    if (alt && a) { var q = a[Math.min(a.length - 1, alt)]; return [g(q[0], run.g), q[1]]; }
+    var ar = g(st.say || "", run.g).replace(/^.*?([^.!]*؟)\s*$/, "$1").trim(), de = g(st.de || "", run.g).replace(/^.*?([^.!]*\?)\s*$/, "$1").trim();
+    if (!ar && a) return [g(a[0][0], run.g), a[0][1]];
+    return [ar, de];
+  }
   function answer(alts) {
     if (!run || run.done) return;
     micError = "";
@@ -352,7 +454,6 @@
     /* exactly an answer that was already understood before: the device repeated it, nothing new was said */
     var stale = raw.length && raw.every(function (a) { return run.okHeard.indexOf(words(a).join(" ")) !== -1; });
     if (!alts.some(Boolean) || stale) {
-      /* only the old sentence came again: nothing new was said */
       micError = T("Ich habe nur deine letzte Antwort noch einmal gehört. Tippe auf das Mikrofon und sprich die neue Antwort.");
       rerender();
       return;
@@ -361,31 +462,78 @@
     for (var i = 0; i < alts.length && !res; i++) { if (alts[i]) { res = kind(alts[i], gd); if (res) heard = alts[i]; } }
     if (raw[0]) run.heard.push(words(raw[0]));
     run.heard.sort(function (a, b) { return b.length - a.length; });
-    run.log.push({ who: "me", ar: show(heard), ok: !!res, miss: res ? "" : MISS[st.k] || "" });
+    var back = askedBack(heard, st.k);
+    /* a guess without marker word (e.g. „ماذا“ as a name) does not count when the sentence is clearly something else */
+    var metaLike = back || has(heard, REPEAT) || has(heard, DONTKNOW) || has(heard, THANKS) && st.k !== "bye";
+    if (res && res.weak && metaLike) res = null;
     if (res) {
+      run.log.push({ who: "me", ar: show(heard), ok: true });
       run.okHeard.push(words(raw[0] || heard).join(" "));
       run.points += run.tries === 0 ? 2 : 1;
       if (run.tries === 0) run.first++;
       if (res.tip && run.tips.indexOf(res.tip) === -1) run.tips.push(res.tip);
       if (res.slot) run.slots[st.k] = res.slot;
-      next(res.react ? g(res.react, gd) : "", res.rde || "");
+      var react = res.react ? g(res.react, gd) : "", rde = res.rde || "";
+      /* a question back is answered right away (the „wie geht es dir“ step does that itself) */
+      if (back && !(st.k === "hal" && res.bonus)) {
+        var me = self(back);
+        if (me) { react = (react + " " + me[0]).trim(); rde = (rde + " " + me[1]).trim(); }
+      }
+      run.pre = Object.assign(run.pre || {}, extras(heard, run.i + 1));
+      next(react, rde);
       return;
     }
-    run.tries++;
-    if (run.tries >= 3) {
-      run.log.push({ who: "note", de: T("Weiter geht's – so hättest du antworten können: {a}", { a: g(st.hint, gd) }), ar: "" });
-      next("لَا بَأْسَ.", "Macht nichts.");
-      return;
+    /* not the expected answer – but maybe something else that a real person would react to */
+    var q = question(st, run.tries ? 1 : 0), self1 = back && self(back);
+    if (self1) {
+      run.log.push({ who: "me", ar: show(heard), ok: null, note: T("Gegenfrage") });
+      npcSay((self1[0] + " " + q[0]).trim(), (self1[1] + " " + q[1]).trim());
+    } else if (has(heard, REPEAT)) {
+      run.log.push({ who: "me", ar: show(heard), ok: null, note: T("Bitte um Wiederholung") });
+      run.showHint = true;
+      npcSay(q[0], q[1], true);
+    } else if (has(heard, DONTKNOW)) {
+      run.log.push({ who: "me", ar: show(heard), ok: null, note: T("„Ich weiß nicht“") });
+      run.showHint = true;
+      npcSay(g("لَا بَأْسَ، أُسَاعِدُ{كَ|كِ}. ", gd) + q[0], "Kein Problem, ich helfe dir. " + q[1]);
+    } else if (has(heard, THANKS) && st.k !== "bye") {
+      run.log.push({ who: "me", ar: show(heard), ok: null, note: T("Dank") });
+      npcSay("عَفْوًا! " + q[0], "Gern geschehen! " + q[1]);
+    } else if (has(heard, SALAM) && st.k !== "salamReply" && st.k !== "greetFirst") {
+      run.log.push({ who: "me", ar: show(heard), ok: null, note: T("Gruß") });
+      npcSay("وَعَلَيْكُمُ السَّلَامُ! " + q[0], "Und mit euch sei Friede! " + q[1]);
+    } else if (other(heard, st.k)) {
+      /* the answer to another question (e.g. the age when the country was asked): the NPC takes it, then asks again */
+      var o = other(heard, st.k);
+      run.log.push({ who: "me", ar: show(heard), ok: null, note: T("andere Angabe – gefragt war etwas anderes") });
+      var later = run.sc.steps.slice(run.i + 1).some(function (x) { return x.k === o.k; });
+      if (later) { run.pre = run.pre || {}; run.pre[o.k] = o.r; }
+      npcSay((g(o.r.react || "", gd) + " وَلَكِنْ " + q[0]).trim(), ((o.r.rde || "") + " Aber: " + q[1]).trim());
+    } else {
+      run.log.push({ who: "me", ar: show(heard), ok: false, miss: MISS[st.k] || "" });
+      run.tries++;
+      if (run.tries >= 3) {
+        run.log.push({ who: "note", de: T("Weiter geht's – so hättest du antworten können: {a}", { a: g(st.hint, gd) }), ar: "" });
+        next("لَا بَأْسَ.", "Macht nichts.");
+        return;
+      }
+      var ng = NOTGOT[(run.tries - 1) % NOTGOT.length];
+      run.showHint = true;
+      npcSay((ng[0] + " " + (st.k === "greetFirst" ? "" : q[0])).trim(), T(ng[1]) + (st.k === "greetFirst" ? "" : " " + q[1]));
     }
-    var again = st.k === "greetFirst" ? "" : g(st.say, gd).replace(/^.*?([^.!]*؟)\s*$/, "$1");
-    var line = "عَفْوًا، لَمْ أَفْهَمْ. " + (again || "");
-    run.log.push({ who: "npc", ar: line.trim(), de: T("Entschuldigung, ich habe dich nicht verstanden.") + (again ? " " + g(st.de, gd).replace(/^.*?([^.!]*\?)\s*$/, "$1") : "") });
-    run.showHint = true;
-    speak(line.trim(), gd);
     rerender();
   }
   function next(react, rde) {
     run.i++; run.tries = 0; run.showHint = false;
+    /* questions the learner already answered on the way are not asked again – the NPC only reacts */
+    while (run.i < run.sc.steps.length && run.pre && run.pre[run.sc.steps[run.i].k]) {
+      var st = run.sc.steps[run.i], r = run.pre[st.k];
+      react = (react + " " + g(r.react || "", run.g)).trim(); rde = (rde + " " + (r.rde || "")).trim();
+      if (r.slot) run.slots[st.k] = r.slot;
+      run.points += 2; run.first++;
+      delete run.pre[st.k];
+      run.i++;
+    }
     if (run.i >= run.sc.steps.length) {
       if (react) { run.log.push({ who: "npc", ar: react, de: rde ? T(rde) : "" }); speak(react, run.g); }
       run.done = true;
@@ -575,7 +723,8 @@
       '<p class="sm-note">' + T("Dein Gegenüber stellt eine Frage und spricht sie vor. Tippe auf das Mikrofon und antworte laut auf Arabisch. Es versteht, was du sagst, reagiert darauf und fragt weiter – wie in einem echten Gespräch.") + "</p>" +
       (!SR ? '<p class="talk-warn">' + T("Dieser Browser hat keine Spracherkennung. Nimm Chrome (Android, Windows, Mac) oder Safari (iPhone, iPad, Mac). Bis dahin kannst du die Antworten tippen.") + "</p>" : "") +
       (!TTS ? '<p class="talk-warn">' + T("Dieser Browser kann nicht vorlesen. Die Fragen stehen dann nur als Text da.") + "</p>" : "") +
-      (SR ? testBox() + permHelp() : "") +
+      modeChooser() +
+      (SR && mode() === "mic" ? testBox() + permHelp() : "") +
       "</div>" +
       (profileGender() ? "" : '<div class="talk-g"><span>' + T("Ich bin:") + '</span><div class="chips">' +
         [["m", "Bruder"], ["f", "Schwester"]].map(function (x) { return '<button type="button" class="chip" data-talk-g="' + x[0] + '" aria-pressed="' + (gd === x[0]) + '">' + esc(T(x[1])) + "</button>"; }).join("") + "</div></div>") +
@@ -611,6 +760,13 @@
     return '<details class="talk-perm"><summary>' + T("Fragt es jedes Mal nach dem Mikrofon? So erlaubst du es dauerhaft") + "</summary><ol>" +
       steps.filter(Boolean).map(function (x) { return "<li>" + esc(x) + "</li>"; }).join("") + "</ol></details>";
   }
+  function modeChooser() {
+    return '<div class="talk-mode"><span>' + T("So sprichst du:") + '</span><div class="chips">' +
+      '<button type="button" class="chip" data-talk-mode="kbd" aria-pressed="' + (mode() === "kbd") + '">⌨️ ' + T("Diktat der Tastatur") + "</button>" +
+      (SR ? '<button type="button" class="chip" data-talk-mode="mic" aria-pressed="' + (mode() === "mic") + '">🎙️ ' + T("Mikrofon der App") + "</button>" : "") + "</div>" +
+      "<small>" + (mode() === "kbd" ? T("Tippe ins Antwortfeld, stell die arabische Tastatur ein (🌐) und tippe auf das Mikrofon der Tastatur 🎤. Was du sagst, erscheint als Text und wird nach einer kurzen Pause von selbst geschickt. Die App fragt dabei nicht nach dem Mikrofon.")
+        : T("Tippe auf das große Mikrofon und sprich. Der Browser fragt nach der Erlaubnis für das Mikrofon.")) + "</small></div>";
+  }
   function testBox() {
     var on = test && test.on;
     return '<div class="talk-test"><button type="button" class="btn btn-sm" data-talk-test>' + (on ? T("Test beenden") : T("🎙️ Mikrofon testen")) + "</button>" +
@@ -626,7 +782,7 @@
       '<div class="panel talk-head">' + avatar(n.name, gd) + "<div><strong>" + esc(n.de) + "</strong> " + ar(n.name) + "<small>" + esc(T(g(sc.de, gd))) + "</small></div></div>";
     html += '<ol class="talk-log" aria-live="polite">' + run.log.map(function (m, i) {
       if (m.who === "note") return '<li class="talk-note">' + esc(m.de) + "</li>";
-      if (m.who === "me") return '<li class="talk-me' + (m.ok ? " ok" : " bad") + '"><span class="talk-bubble">' + ar(m.ar || "…", "talk-ar") + "<small>" + (m.ok ? T("verstanden") : m.miss ? T("gehört, aber {w}", { w: T(m.miss) }) : T("nicht verstanden")) + "</small></span></li>";
+      if (m.who === "me") return '<li class="talk-me' + (m.ok ? " ok" : m.ok === null ? " other" : " bad") + '"><span class="talk-bubble">' + ar(m.ar || "…", "talk-ar") + "<small>" + (m.ok ? T("verstanden") : m.ok === null ? esc(m.note || "") : m.miss ? T("gehört, aber {w}", { w: T(m.miss) }) : T("nicht verstanden")) + "</small></span></li>";
       return '<li class="talk-npc"><span class="talk-bubble"><button type="button" class="talk-play" data-talk-play="' + i + '" aria-label="' + esc(T("Nochmal anhören")) + '">🔊</button>' +
         ar(m.ar, "talk-ar") + (opts.de && m.de ? "<small>" + esc(m.de) + "</small>" : "") + "</span></li>";
     }).join("") + "</ol>";
@@ -644,17 +800,27 @@
     html += '<div class="talk-controls">' +
       (run.showHint || st.k === "greetFirst" ? '<div class="talk-hint"><span>' + T("So kannst du antworten:") + "</span> " + ar(g(st.hint, gd)) +
         (opts.de ? "<small>" + esc(g(st.hintDe, gd)) + "</small>" : "") + '<button type="button" class="linkish" data-talk-hear>' + T("anhören") + "</button></div>" : "") +
-      '<p class="talk-live' + (listening ? (heardNow ? " heard" : " on") : micError ? " warn" : "") + '" id="talk-live">' +
+      (mode() === "kbd" ? kbdBox() : micBox()) +
+      '<div class="talk-more"><button type="button" class="linkish" data-talk-again>' + T("Frage nochmal anhören") + "</button>" +
+      (mode() === "mic" && SR && !typing && !micError ? '<button type="button" class="linkish" data-talk-typing>' + T("Stattdessen tippen") + "</button>" : "") +
+      (run.showHint || st.k === "greetFirst" ? "" : '<button type="button" class="linkish" data-talk-help>' + T("Hilfe") + "</button>") +
+      '<button type="button" class="linkish" data-talk-skip>' + T("Überspringen") + "</button>" +
+      '<button type="button" class="linkish" data-talk-mode="' + (mode() === "kbd" ? "mic" : "kbd") + '"' + (mode() === "kbd" && !SR ? " hidden" : "") + ">" +
+        (mode() === "kbd" ? T("Zum App-Mikrofon wechseln") : T("Zum Tastatur-Diktat wechseln")) + "</button></div></div>";
+    return html;
+  }
+  function kbdBox() {
+    return '<form class="talk-kbd" data-talk-type><textarea id="talk-kbd" rows="2" lang="ar" dir="rtl" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" enterkeyhint="send" placeholder="' +
+      esc(T("Hier tippen, dann 🎤 auf der arabischen Tastatur")) + '" aria-label="' + esc(T("Antwort")) + '"></textarea><button type="submit" class="btn btn-primary btn-sm">' + T("Senden") + "</button></form>" +
+      '<p class="talk-live" id="talk-live"></p>';
+  }
+  function micBox() {
+    return '<p class="talk-live' + (listening ? (heardNow ? " heard" : " on") : micError ? " warn" : "") + '" id="talk-live">' +
         esc(listening ? heardNow || (micState === "wait" ? T("Einen Moment …") : T("Mikrofon an – sprich jetzt …")) : micError || "") + "</p>" +
       (SR ? '<button type="button" class="talk-mic' + (listening ? " on" : "") + '" data-talk-mic aria-label="' + esc(listening ? T("Fertig") : T("Mikrofon – jetzt antworten")) + '">' +
         '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15a3 3 0 0 0 3-3V6a3 3 0 0 0-6 0v6a3 3 0 0 0 3 3zM18.5 11.5a6.5 6.5 0 0 1-13 0M12 18v3"/></svg>' +
         "<span>" + (listening ? T("Fertig gesprochen? Tippen – oder kurz warten") : T("Tippen und antworten")) + "</span></button>" : "") +
-      (!SR || typing || micError ? '<form class="talk-type" data-talk-type><input type="text" lang="ar" dir="rtl" placeholder="' + esc(T("Antwort auf Arabisch tippen")) + '" aria-label="' + esc(T("Antwort")) + '"><button type="submit" class="btn btn-sm">' + T("Senden") + "</button></form>" : "") +
-      '<div class="talk-more"><button type="button" class="linkish" data-talk-again>' + T("Frage nochmal anhören") + "</button>" +
-      (SR && !typing && !micError ? '<button type="button" class="linkish" data-talk-typing>' + T("Stattdessen tippen") + "</button>" : "") +
-      (run.showHint || st.k === "greetFirst" ? "" : '<button type="button" class="linkish" data-talk-help>' + T("Hilfe") + "</button>") +
-      '<button type="button" class="linkish" data-talk-skip>' + T("Überspringen") + "</button></div></div>";
-    return html;
+      (!SR || typing || micError ? '<form class="talk-type" data-talk-type><input type="text" lang="ar" dir="rtl" placeholder="' + esc(T("Antwort auf Arabisch tippen")) + '" aria-label="' + esc(T("Antwort")) + '"><button type="submit" class="btn btn-sm">' + T("Senden") + "</button></form>" : "");
   }
   function wire(body, rr) {
     rerender = function () { rr(); };
@@ -662,6 +828,31 @@
     $all("[data-talk-level]", body).forEach(function (b) { b.addEventListener("click", function () { opts.level = +b.getAttribute("data-talk-level"); rr(); }); });
     $all("[data-talk-start]", body).forEach(function (b) { b.addEventListener("click", function () { begin(b.getAttribute("data-talk-start")); }); });
     $all("[data-talk-back]", body).forEach(function (b) { b.addEventListener("click", function () { stopListening(); if (TTS) TTS.cancel(); run = null; micError = ""; rr(); }); });
+    $all("[data-talk-mode]", body).forEach(function (b) { b.addEventListener("click", function () { stopListening(); opts.mode = b.getAttribute("data-talk-mode"); keep(); rr(); }); });
+    /* keyboard dictation: what arrives in the field is sent by itself 2.5 s after the last change */
+    var kb = $("#talk-kbd", body), kbTimer = null;
+    if (kb) {
+      var sendKb = function () {
+        clearTimeout(kbTimer);
+        var v = kb.value.trim();
+        if (!v || !run || run.done) return;
+        kb.value = "";
+        kb.blur();                 // ends the dictation, so the voice of the NPC is not dictated as well
+        answer([v]);
+      };
+      kb.addEventListener("input", function (e) {
+        clearTimeout(kbTimer);
+        var live = $("#talk-live", body);
+        if (e.isComposing) return;
+        if (kb.value.trim()) {
+          if (live) { live.textContent = T("Wird gleich geschickt … (weiter sprechen oder „Senden“)"); live.className = "talk-live on"; }
+          kbTimer = setTimeout(sendKb, 2500);
+        }
+      });
+      kb.addEventListener("keydown", function (e) { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); sendKb(); } });
+      kb.addEventListener("focus", function () { if (TTS) TTS.cancel(); });
+      kb.form.addEventListener("submit", function (e) { e.preventDefault(); sendKb(); });
+    }
     var ty = $("[data-talk-typing]", body);
     if (ty) ty.addEventListener("click", function () { typing = true; rr(); var i = $("[data-talk-type] input", body.ownerDocument); if (i) i.focus(); });
     var mt = $("[data-talk-test]", body);
@@ -683,7 +874,7 @@
     if (hear) hear.addEventListener("click", function () { speak(g(stepOf().hint, run.g), run.g); });
     var sk = $("[data-talk-skip]", body);
     if (sk) sk.addEventListener("click", skip);
-    var form = $("[data-talk-type]", body);
+    var form = $("form.talk-type[data-talk-type]", body);
     if (form) form.addEventListener("submit", function (e) {
       e.preventDefault();
       var v = $("input", form).value.trim();
