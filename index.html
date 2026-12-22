@@ -1399,7 +1399,46 @@ bdi[lang="ar"], .ar-in { display: inline-block; max-width: 100%; vertical-align:
 .lk-lesson .lk-card + .lk-card { border-top: 1px solid var(--line); border-radius: 0; }
 .lk-count, .lk-none { margin: 0; color: var(--muted); }
 .ar-tab-ico { display: none; }
-@media (max-width: 560px) { .ar-tab-long { display: none; } .ar-tab-ico { display: inline; } .ar-tab[data-ar-tab="nachschlagen"] { flex: 0 0 44px; } .lk-search { padding: 16px; } }
+@media (max-width: 560px) { .ar-tab-long { display: none; } .ar-tab-ico { display: inline; } .ar-tab[data-ar-tab="nachschlagen"], .ar-tab[data-ar-tab="sprechen"] { flex: 0 0 44px; } .lk-search { padding: 16px; } }
+/* Sprechen (gespraech.js) */
+.talk-pane { display: grid; gap: 12px; }
+.talk-warn { margin: 0; padding: 8px 10px; border-radius: 8px; background: var(--accent-soft); font-size: .9rem; }
+.talk-g { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; } .talk-g > span { color: var(--muted); font-size: .9rem; }
+.talk-levels { display: grid; gap: 8px; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); }
+.talk-level { display: grid; gap: 2px; text-align: left; padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--ink); font: inherit; cursor: pointer; }
+.talk-level[aria-pressed="true"] { border-color: var(--primary); background: var(--primary-soft); }
+.talk-level:disabled { opacity: .55; cursor: default; }
+.talk-level .ar-in { font-family: var(--arabic); color: var(--primary); } .talk-level small { color: var(--muted); font-size: .82rem; }
+.talk-scenes { display: grid; gap: 8px; }
+.talk-scene { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 12px; align-items: center; text-align: left; padding: 12px 14px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); color: var(--ink); font: inherit; cursor: pointer; }
+.talk-scene:hover { border-color: var(--primary); }
+.talk-scene-main { display: grid; gap: 2px; min-width: 0; } .talk-scene-main .ar-in { font: 400 1.1rem/1.5 var(--arabic); color: var(--primary); } .talk-scene-main small { color: var(--muted); font-size: .84rem; }
+.talk-ava { display: inline-grid; place-items: center; width: 42px; height: 42px; border-radius: 50%; font: 700 1.3rem/1 var(--arabic); color: #fff; background: var(--primary); flex: none; }
+.talk-ava-f { background: var(--accent); }
+.talk-top { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; }
+.talk-de { font-size: .9rem; color: var(--muted); display: flex; gap: 6px; align-items: center; }
+.talk-head { display: flex; gap: 12px; align-items: center; padding: 12px 14px; } .talk-head small { display: block; color: var(--muted); } .talk-head .ar-in { font-family: var(--arabic); color: var(--primary); }
+.talk-log { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.talk-log li { display: flex; } .talk-me { justify-content: flex-end; } .talk-note { justify-content: center; text-align: center; color: var(--muted); font-size: .86rem; padding: 0 12px; }
+.talk-bubble { max-width: 86%; display: grid; gap: 4px; padding: 10px 12px; border-radius: 14px; background: var(--surface); border: 1px solid var(--line); position: relative; }
+.talk-npc .talk-bubble { border-top-left-radius: 4px; padding-left: 40px; }
+.talk-me .talk-bubble { border-top-right-radius: 4px; background: var(--primary-soft); border-color: transparent; }
+.talk-me.bad .talk-bubble { background: var(--bad-soft); }
+.talk-bubble small { color: var(--muted); font-size: .84rem; }
+.talk-ar { font: 400 1.3rem/1.7 var(--arabic); }
+.talk-play { position: absolute; left: 8px; top: 9px; border: 0; background: none; font-size: 1.05rem; cursor: pointer; padding: 2px; }
+.talk-controls { scroll-margin-bottom: 90px; display: grid; gap: 8px; justify-items: center; padding: 12px; border-radius: 16px; background: var(--surface); border: 1px solid var(--line); box-shadow: var(--shadow); }
+.talk-hint { width: 100%; display: grid; gap: 2px; padding: 8px 10px; border-radius: 10px; background: var(--accent-soft); font-size: .9rem; } .talk-hint .ar-in { font: 400 1.2rem/1.6 var(--arabic); } .talk-hint small { color: var(--muted); } .talk-hint .linkish { justify-self: start; font-size: .88rem; }
+.talk-live { margin: 0; min-height: 1.6em; text-align: center; font: 400 1.15rem/1.6 var(--arabic); color: var(--muted); }
+.talk-mic { display: grid; justify-items: center; gap: 6px; border: 0; background: none; cursor: pointer; color: var(--primary); font: 600 .9rem var(--body); }
+.talk-mic svg { width: 64px; height: 64px; padding: 16px; border-radius: 50%; background: var(--primary); fill: none; stroke: #fff; stroke-width: 1.8; stroke-linecap: round; box-shadow: 0 4px 14px rgba(14, 90, 82, .35); transition: transform .15s; }
+.talk-mic.on svg { background: var(--bad); animation: talk-pulse 1.2s ease-in-out infinite; }
+@keyframes talk-pulse { 0%, 100% { box-shadow: 0 0 0 0 rgba(176, 65, 58, .45); } 50% { box-shadow: 0 0 0 14px rgba(176, 65, 58, 0); } }
+@media (prefers-reduced-motion: reduce) { .talk-mic.on svg { animation: none; } }
+.talk-type { display: flex; gap: 8px; width: 100%; } .talk-type input { flex: 1; min-width: 0; padding: 9px 10px; border: 1px solid var(--line); border-radius: 10px; font: 400 1.15rem var(--arabic); background: var(--surface-2); color: var(--ink); }
+.talk-more { display: flex; gap: 16px; flex-wrap: wrap; justify-content: center; } .talk-more .linkish { font-size: .88rem; }
+.talk-tips { margin: 0; padding-left: 18px; font-size: .9rem; }
+.talk-end { scroll-margin-bottom: 90px; }
 
 /* ---------- Sprache ---------- */
 .lang-select { margin-left: auto; border: 1px solid var(--line); background: var(--surface); color: var(--ink); border-radius: 999px; padding: 6px 8px; font: 700 .8rem/1 var(--body); cursor: pointer; }
@@ -1759,6 +1798,7 @@ bdi[lang="ar"], .ar-in { display: inline-block; max-width: 100%; vertical-align:
         <button type="button" class="ar-tab" role="tab" data-ar-tab="vokabeln" aria-selected="false">Vokabeln</button>
         <button type="button" class="ar-tab" role="tab" data-ar-tab="irab" aria-selected="false">Iʿrāb</button>
         <button type="button" class="ar-tab" role="tab" data-ar-tab="sarf" aria-selected="false">Sarf</button>
+        <button type="button" class="ar-tab" role="tab" data-ar-tab="sprechen" aria-selected="false" aria-label="Sprechen"><span class="ar-tab-ico" aria-hidden="true">🎙️</span> <span class="ar-tab-long">Sprechen</span></button>
         <button type="button" class="ar-tab" role="tab" data-ar-tab="nachschlagen" aria-selected="false" aria-label="Nachschlagen"><span class="ar-tab-ico" aria-hidden="true">🔎</span> <span class="ar-tab-long">Nachschlagen</span></button>
       </div>
       <div class="ar-books" id="ar-books" role="group" aria-label="Buch" hidden></div>
@@ -2425,6 +2465,7 @@ bdi[lang="ar"], .ar-in { display: inline-block; max-width: 100%; vertical-align:
 <script src="irabgen.js"></script>
 <script src="sarf.js"></script>
 <script src="staemme.js"></script>
+<script src="gespraech.js"></script>
 <script src="arabic.js"></script>
 <script src="nachschlagen.js"></script>
 <script src="tajwid/inhalt.js"></script>
