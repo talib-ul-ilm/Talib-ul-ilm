@@ -720,6 +720,7 @@
     renderRound();
     var body = $("#ar-body");
     if (state.tab === "sarf" && S) { body.innerHTML = S.pane(); S.wire(body, render); return; }
+    if (state.tab === "sprechen" && window.FIQH_TALK) { body.innerHTML = window.FIQH_TALK.pane(); window.FIQH_TALK.wire(body, render); return; }
     if (state.tab === "nachschlagen" && window.FIQH_LOOKUP) { body.innerHTML = window.FIQH_LOOKUP.pane(); window.FIQH_LOOKUP.wire(body); return; }
     if (lock && !juzOn()) { body.innerHTML = lockPane(); wire(body); return; }
     if (state.tab === "vokabeln") body.innerHTML = vocabPane();
@@ -1173,7 +1174,7 @@
   function juzOn() { return !!JUZ && state.tab === "vokabeln" && state.voc === "juz"; }
   function renderBooks() {
     var box = $("#ar-books");
-    box.hidden = !BOOKS[2].length || state.tab === "sarf" || state.tab === "nachschlagen";
+    box.hidden = !BOOKS[2].length || state.tab === "sarf" || state.tab === "nachschlagen" || state.tab === "sprechen";
     var open = book2Open(), juz = juzOn();
     box.innerHTML = [1, 2].map(function (b) {
       var lockIcon = b === 2 && !open ? ' <span aria-hidden="true">🔒</span>' : "";

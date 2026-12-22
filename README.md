@@ -269,6 +269,16 @@ In jeder Quiz-Runde (Fiqh, Taǧwīd und Arabisch, Themen- wie gemischter Modus) 
   - **Voraussetzungen:** Auf dem iPhone ab iOS 16.4, nur in der App vom Home-Bildschirm. Einrichtung in SETUP.md.
 - **Ersatz ohne Push** (Browser ohne PushManager, oder der Versand ist noch nicht eingerichtet, also kein `public/vapid`): Periodic Background Sync (`quiz-reminder`, installierte App in Chrome, Edge oder Android) weckt den Service Worker auch bei geschlossener App. Ist die Seite offen (auch im Hintergrund), prüft sie alle 5 Minuten und beim Wechsel in den Hintergrund. Die App versucht höchstens alle 10 Minuten erneut, auf Push umzustellen. Ein Klick auf die Benachrichtigung öffnet den Wettbewerb.
 
+## Arabisch: Sprechen (Gespräch mit NPCs)
+
+`gespraech.js` (`FIQH_TALK`, Reiter „Sprechen“ 🎙️ in Arabisch) übt echtes Sprechen. Eine Figur stellt eine Frage und spricht sie mit der arabischen Stimme des Geräts (`speechSynthesis`). Man tippt auf das Mikrofon und antwortet laut (`SpeechRecognition`, `ar-SA`, bis zu 3 Varianten der Erkennung). Die Figur reagiert auf das Gesagte und fragt weiter.
+- **Engine statt generativer KI:** `KINDS` erkennt Begrüßung (Antwort auf السَّلَامُ عَلَيْكُمْ, selbst grüßen, صَبَاحُ الْخَيْرِ), Name, Befinden (auch Zurückfragen وَأَنْتَ؟ und „müde/krank“) und Alter (Ziffern oder Zahlwörter wie خَمْسٌ وَعِشْرُونَ). Dazu kommen Land (55 Länder, auch als Nisba: مَغْرِبِيٌّ, أَلْمَانِيَّةٌ), Stadt (80 Städte; unbekannte werden aus „مِنْ …“ übernommen), ja/nein und Abschied. Vokalzeichen, Hamza-Formen und ة/ه spielen keine Rolle (`norm`). Die Reaktion nimmt das Gesagte auf: „تَشَرَّفْنَا يَا أَحْمَدُ!“, „عُمْرُكَ ١٥ سَنَةً“ (mit richtiger Zählform), „بَرْلِين مَدِينَةٌ جَمِيلَةٌ“.
+- **Nicht verstanden:** Die Figur sagt „عَفْوًا، لَمْ أَفْهَمْ“ und wiederholt die Frage. Dann erscheint eine Musterantwort (arabisch, deutsch, zum Anhören). Nach drei Versuchen geht das Gespräch weiter. „Überspringen“ ist jederzeit möglich.
+- **Ergebnis:** 2 Punkte für eine Antwort auf Anhieb, 1 für eine spätere. Am Ende stehen die Tipps (z. B. „Ganzer Satz: عُمْرِي … سَنَةً“) und das Gesagte (Name, Land, Stadt). Das beste Ergebnis je Situation steht in `fiqh:talk`.
+- **Brüder sprechen mit Brüdern, Schwestern mit Schwestern.** Das Geschlecht kommt aus dem Spielerprofil, sonst wählt man es selbst („Ich bin: Bruder | Schwester“, `fiqh:talkopts`). Die Texte haben `{m|f}`-Formen (حَالُكَ / حَالُكِ).
+- **Stufe 1 (Anfänger):** Begrüßen und ins Gespräch kommen. 4 Situationen: nach dem Gebet in der Moschee (Yūsuf/Maryam), erster Tag an der Universität (Ḥāmid/Ḫadīǧa, man grüßt selbst zuerst), erste Stunde beim Lehrer (Ustāḏ ʿUmar/Ustāḏa Fāṭima), im Flugzeug nach Medina (Saʿīd/Sāra). Stufe 2 und 3 sind angekündigt.
+- **Ohne Spracherkennung** (z. B. Firefox) oder wenn das Mikrofon verboten ist: Die Antwort kann getippt werden. Spracherkennung gibt es in Chrome und Safari. Chrome schickt die Aufnahme dafür an Google.
+
 ## Arabisch-Liga: jede Woche gleich schwer
 
 Seit Woche 1 der ersten Saison (`AR_BALANCED_FROM` in `social.js`) gilt:
