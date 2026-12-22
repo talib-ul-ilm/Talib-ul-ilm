@@ -227,7 +227,7 @@ window.JUZ_AMMA = [
     ["شَانِئَكَ", "dein Hasser", 3, "gemeint: der dich hasst"], ["الْأَبْتَرُ", "der Abgeschnittene", 3, "gemeint: ohne Nachkommen"]
   ] },
   { n: 109, ar: "الْكَافِرُون", de: "Die Ungläubigen", vocab: [
-    ["الْكَافِرُونَ", "die Ungläubigen", 1], ["لَا أَعْبُدُ", "ich diene nicht", 2], ["تَعْبُدُونَ", "ihr dient", 2], ["عَابِدُونَ", "Dienende", 3],
+    ["الْكَافِرُونَ", "die Ungläubigen", 1], ["لَا أَعْبُدُ", "ich diene nicht", 2], ["تَعْبُدُونَ", "ihr dient", 2], ["عَابِدُونَ", "Dienende", 3, "اِسْمُ فَاعِلٍ (aktives Partizip) im Plural, ohne Person: „Dienende“, gemeint: Anbetende. Im Vers: وَلَا أَنْتُمْ عَابِدُونَ مَا أَعْبُدُ – „und ihr seid nicht Dienende dessen, dem ich diene“. Zum Vergleich: تَعْبُدُونَ „ihr dient“ (Gegenwart), عَبَدْتُمْ „ihr habt gedient“ (Vergangenheit)."],
     ["عَبَدْتُمْ", "ihr habt gedient", 4], ["دِينُكُمْ", "eure Religion", 6], ["دِينِ", "meine Religion", 6, "دِينِ = دِينِي; das ي ist weggefallen"]
   ] },
   { n: 110, ar: "النَّصْر", de: "Die Hilfe", vocab: [
