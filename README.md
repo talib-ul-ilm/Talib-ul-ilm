@@ -280,6 +280,7 @@ In jeder Quiz-Runde (Fiqh, Taǧwīd und Arabisch, Themen- wie gemischter Modus) 
 - **Nur Sprechen, wie ein echtes Gespräch:** Es gibt keine Tastatur und kein Textfeld.
   - Sobald die Figur ausgesprochen hat, hört die App von selbst zu (`autoListen`, „Automatisch zuhören“, an in `fiqh:talkopts.auto`). Muss man selbst zuerst sprechen (grüßen), hört sie sofort zu. Das Mikrofon-Symbol ist nur noch zum Beenden oder Neustarten.
   - **Mikrofon-Erlaubnis nur einmal (iPhone/iPad):** Beim ersten Gespräch oder Mikrofon-Test (ein Tippen) öffnet die App das Mikrofon mit `getUserMedia`. Sie hält es offen, solange die App läuft (`holdMic`), auch über Gesprächsende, „zurück“ und Hintergrund hinweg. So fragt Safari nicht vor jeder Antwort neu. Nur wenn iOS den Zugriff selbst beendet, wird er neu geholt. Kann die Erkennung bei gehaltenem Mikrofon nicht aufnehmen (`audio-capture`), wird es freigegeben und einmal neu versucht.
+  - **Safari-Aussetzer:** Auf iPhone/iPad ist jede Antwort eine kurze Einzelaufnahme (`continuous = false`). Kommt eine Aufnahme leer zurück, hört die App bis zu zweimal still weiter zu (`emptyRuns`), erst dann erscheint ein Hinweis. Nicht, wenn man selbst beendet hat.
   - Über App-Starts hinweg merkt sich nur Safari die Erlaubnis: „aA“ → Website-Einstellungen → Mikrofon → Erlauben.
 - **Auf jede Art von Antwort vorbereitet** (`answer`):
   - **Gegenfragen** (وَأَنْتَ؟ مَا اسْمُكَ؟ كَمْ عُمْرُكَ؟ مِنْ أَيْنَ أَنْتَ؟ …) beantwortet die Figur mit eigenen Angaben. Jede Figur hat Alter, Land und Stadt (`npc.age/from/city`).
