@@ -54,31 +54,47 @@
       return ((t ^ t >>> 14) >>> 0) / 4294967296;
     };
   }
-  /* ---------- the two leagues ----------
+  /* ---------- the leagues ----------
      Fiqh-Liga: 15 questions from the Sachgebiet of the week (key "s1w2").
-     Arabisch-Liga (key "s1w2a"): 10 Vokabeln from the lessons of the week (5 Arabic → German,
-     5 German → Arabic), 10 Grammatik from the whole book (one from each tenth, easy to hard),
-     10 new Iʿrāb sentences (irabgen.js, patterns in turn) and the Sarf of two verbs from two
-     different abwāb, past and present (sarf.js). Every week is thus about equally hard.
-     Its points count only in the Arabic rankings, not in the quiz total. */
+     Arabisch-Liga in two levels, each with its own rankings:
+     - Buch 1 (key "s1w2a"): 10 Vokabeln from the lessons of the week (5 Arabic → German,
+       5 German → Arabic), 10 Grammatik from the whole book (one from each tenth, easy to hard),
+       10 new Iʿrāb sentences (irabgen.js, patterns in turn) and the Sarf of two verbs from two
+       different abwāb, past and present (sarf.js).
+     - Buch 2 (key "s1w2b"): the same from Madina-Buch 2 – Vokabeln of the week's lessons, Grammatik
+       and Iʿrāb from the whole of book 2 (one from each tenth) – and as new Sarf the passive:
+       one verb active (past, present), one transitive verb passive (الْمَاضِي الْمَجْهُولُ, الْمُضَارِعُ الْمَجْهُولُ).
+     Every week is thus about equally hard. Their points count only in the Arabic rankings, not in the quiz total. */
   var AR_Q = 10, AR_VERBS = 2;
   var AR_CELLS = AR_VERBS * 2 * 14, AR_TOTAL = 3 * AR_Q + AR_CELLS;
   var SARF_CELL = 10, SARF_PERFECT = 50;
   /* Without Fiqh content (app.js fiqhOff) the Fiqh-Liga rests; only the Arabisch-Liga runs.
      Since 12.10.2026 its weekly questions come from „Wasīlatu ṭ-Ṭalab“ (data.js); the points stay. */
   var FIQH_PAUSED = !!APP.fiqhOff;
-  var league = FIQH_PAUSED || APP.store("league") === "arabisch" ? "arabisch" : "fiqh";
-  function arTheme(weekIndex) {
-    var A = window.FIQH_ARABIC, ls = A ? A.lessons : [], per = Math.ceil(ls.length / WEEKS_PER_SEASON) || 1;
+  var AR_LEAGUES = ["arabisch", "arabisch2"];
+  function isAr(k) { return AR_LEAGUES.indexOf(k) !== -1; }
+  var league = APP.store("league");
+  if (!isAr(league)) league = FIQH_PAUSED ? "arabisch" : "fiqh";
+  function bookLessons(book) {
+    var A = window.FIQH_ARABIC;
+    if (!A) return [];
+    return book === 2 ? A.allLessons.filter(function (l) { return l.book === 2; }) : A.lessons;
+  }
+  function arTheme2(weekIndex) { return arTheme(weekIndex, 2); }
+  function arTheme(weekIndex, book) {
+    var ls = bookLessons(book), per = Math.ceil(ls.length / WEEKS_PER_SEASON) || 1;
     var b = weekIndex % WEEKS_PER_SEASON, part = ls.slice(b * per, b * per + per);
     var label = weekIndex >= AR_BALANCED_FROM ? "Vokabeln aus Lektion {a}–{b}" : "Lektionen {a}–{b}";
     return { name: part.length ? T(label, { a: part[0].n, b: part[part.length - 1].n }) : T("Arabisch"), lessons: part, topics: [] };
   }
   var LEAGUES = {
     fiqh: { sfx: "", total: COMP_QUESTIONS, name: T("Fiqh-Liga"), theme: themeFor, what: T("jede Woche ein anderes Sachgebiet, 15 Fragen") },
-    arabisch: { sfx: "a", total: AR_TOTAL, name: T("Arabisch-Liga"), theme: arTheme,
-      what: T("10 Vokabeln aus den Lektionen der Woche, 10 Grammatikfragen aus dem ganzen Buch, 10 neue Iʿrāb-Sätze und der Sarf von 2 Verben – jede Woche gleich schwer") }
+    arabisch: { sfx: "a", book: 1, total: AR_TOTAL, name: T("Arabisch-Liga · Buch 1"), theme: arTheme,
+      what: T("10 Vokabeln aus den Lektionen der Woche, 10 Grammatikfragen aus dem ganzen Buch, 10 neue Iʿrāb-Sätze und der Sarf von 2 Verben – jede Woche gleich schwer") },
+    arabisch2: { sfx: "b", book: 2, total: AR_TOTAL, name: T("Arabisch-Liga · Buch 2"), theme: arTheme2,
+      what: T("Madina-Buch 2: 10 Vokabeln aus den Lektionen der Woche, 10 Grammatik- und 10 Iʿrāb-Fragen aus dem ganzen Buch, dazu Sarf mit Passiv (Vergangenheit und Gegenwart) – jede Woche gleich schwer") }
   };
+  function leagueBySfx(sfx) { for (var k in LEAGUES) if (LEAGUES[k].sfx === sfx) return LEAGUES[k]; return null; }
   function LG() { return LEAGUES[league]; }
   function lkey(cal) { return cal.key + LG().sfx; }
   /* The balanced rules apply from the first week on (index 0). */
@@ -99,10 +115,10 @@
   }
   /* Grammar in book order, cut into AR_Q bands (easy → hard); each week takes one question
      per band, walking through a fixed shuffle of the band, so weeks repeat only after a band is used up. */
-  function arGrammar(A, weekIndex) {
-    var order = {};
-    A.lessons.forEach(function (l, i) { order[l.id] = i; });
-    var all = A.questions.filter(function (q) { return /^ar-g-/.test(q._lid) && !q.plus; })
+  function arGrammar(A, weekIndex, book, re, tag, withPlus) {
+    var order = {}, ls = bookLessons(book || 1);
+    ls.forEach(function (l, i) { order[l.id] = i; });
+    var all = (book === 2 ? A.allQuestions : A.questions).filter(function (q) { return order[q.lesson] !== undefined && (re || /^ar-g-/).test(q._lid) && (withPlus || !q.plus); })
       .map(function (q, i) { return { q: q, i: i }; })
       .sort(function (a, b) { return order[a.q.lesson] - order[b.q.lesson] || a.i - b.i; })
       .map(function (x) { return x.q; });
@@ -110,22 +126,39 @@
     for (var b = 0; b < AR_Q; b++) {
       var band = all.slice(Math.floor(b * all.length / AR_Q), Math.floor((b + 1) * all.length / AR_Q));
       if (!band.length) continue;
-      band = APP.shuffle(band, seeded("arabisch-liga:gram:" + b));
+      band = APP.shuffle(band, seeded((book === 2 ? "arabisch-liga2:" + (tag || "gram") : "arabisch-liga:gram") + ":" + b));
       out.push(band[weekIndex % band.length]);
     }
     return out;
   }
-  function arVerbs(S, rnd) {
+  function arVerbs(S, rnd, book) {
     var out = [], babs = {};
     APP.shuffle(S.VERBS, rnd).forEach(function (v) {
       var b = v.bab.p + "/" + v.bab.m;
+      /* Buch 2: the second verb is shown in the passive, so it must be transitive (passive in all 14 persons) */
+      if (book === 2 && out.length === 1 && !v.t) return;
       if (out.length < AR_VERBS && !babs[b]) { babs[b] = 1; out.push(v); }
     });
     return out;
   }
-  function arWeek(cal) {
+  function arTables(S, rnd, book) {
+    var tabs = [];
+    arVerbs(S, rnd, book).forEach(function (v, i) {
+      if (book === 2 && i === 1) tabs.push(S.table(v.id, "madi_p"), S.table(v.id, "mudari_p"));
+      else tabs.push(S.table(v.id, "madi"), S.table(v.id, "mudari"));
+    });
+    return tabs;
+  }
+  function arWeek(cal, book) {
     var A = window.FIQH_ARABIC, S = window.FIQH_SARF, G = window.FIQH_IRABGEN;
-    var theme = arTheme(cal.index), ids = theme.lessons.map(function (l) { return l.id; });
+    var theme = arTheme(cal.index, book), ids = theme.lessons.map(function (l) { return l.id; });
+    if (book === 2) {
+      /* Buch 2: Vokabeln of the week, Grammatik and Iʿrāb of the whole book in ten bands each, Sarf with passive */
+      var rnd2 = seeded("arabisch-liga2:" + cal.key);
+      var pool2 = A.allQuestions.filter(function (q) { return ids.indexOf(q.lesson) !== -1; });
+      var list2 = arVocab(pool2, rnd2).concat(arGrammar(A, cal.index, 2), arGrammar(A, cal.index, 2, /^ar-i-/, "irab", true));
+      return { theme: theme, questions: list2, tables: S ? arTables(S, rnd2, 2) : [] };
+    }
     var rnd = seeded("arabisch-liga:" + cal.key);
     if (cal.index >= AR_BALANCED_FROM) {
       var lessonPool = A.questions.filter(function (q) { return ids.indexOf(q.lesson) !== -1; });
@@ -134,9 +167,7 @@
         var o = { t: "arabisch", tt: T("Arabisch-Liga") + " · Iʿrāb", srcText: T("Neuer Satz dieser Woche"), c: 0, q: x.q, ar: x.ar, arMark: x.arMark, a: x.a, e: x.e, why: x.why };
         return window.MADINA_BEGRIFFE ? window.MADINA_BEGRIFFE.question(o) : o;
       }));
-      var tabs = [];
-      if (S) arVerbs(S, rnd).forEach(function (v) { tabs.push(S.table(v.id, "madi"), S.table(v.id, "mudari")); });
-      return { theme: theme, questions: list, tables: tabs };
+      return { theme: theme, questions: list, tables: S ? arTables(S, rnd, 1) : [] };
     }
     var pool = A.questions.filter(function (q) { return ids.indexOf(q.lesson) !== -1; });
     function take(re) { return APP.shuffle(pool.filter(function (q) { return re.test(q._lid) && !q.plus; }), rnd).slice(0, AR_Q); }
@@ -177,7 +208,7 @@
     var comp = {};
     if (d.comp && typeof d.comp === "object") {
       Object.keys(d.comp).forEach(function (k) {
-        if (!/^s\d+w[1-4]a?$/.test(k)) return;
+        if (!/^s\d+w[1-4][ab]?$/.test(k)) return;
         var e = d.comp[k] || {};
         comp[k] = { score: num(e.score), correct: num(e.correct), answered: num(e.answered), done: !!e.done, at: String(e.at || "") };
       });
@@ -192,9 +223,10 @@
   function cleanImg(v) {
     return typeof v === "string" && v.length < 60000 && /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+\/=]+$/.test(v) ? v : "";
   }
-  /* sfx "" Fiqh-Liga, "a" Arabisch-Liga, undefined both */
+  /* sfx "" Fiqh-Liga, "a" Arabisch-Liga Buch 1, "b" Buch 2, undefined all */
+  function sfxOf(k) { var m = /w\d([a-z]?)$/.exec(k); return m ? m[1] : ""; }
   function compKeys(p, sfx) {
-    return Object.keys(p.comp).filter(function (k) { return sfx === undefined || (sfx ? /a$/.test(k) : !/a$/.test(k)); });
+    return Object.keys(p.comp).filter(function (k) { return sfx === undefined || sfxOf(k) === sfx; });
   }
   function compTotal(p, sfx) {
     return compKeys(p, sfx).reduce(function (n, k) { return n + p.comp[k].score; }, 0);
@@ -250,7 +282,7 @@
   function startCompetition() {
     if (!authUser) { openAuth("register"); return; }
     if (!canPlay()) { openAuth("verify"); return; }
-    if (league === "arabisch") { startArabic(); return; }
+    if (isAr(league)) { startArabic(); return; }
     var cal = calendar(Date.now());
     if (mine.comp[cal.key]) return;
     var btn = $("#comp-start");
@@ -298,9 +330,9 @@
   /* Arabisch-Liga: first the 30 questions (quiz engine, with time and series bonus),
      then the Sarf tables; every table is saved at once. */
   function startArabic() {
-    var cal = calendar(Date.now()), key = cal.key + "a";
+    var lg = LG(), cal = calendar(Date.now()), key = cal.key + lg.sfx;
     if (mine.comp[key] || !window.FIQH_ARABIC) return;
-    var week = arWeek(cal);
+    var week = arWeek(cal, lg.book);
     var btn = $("#comp-start");
     btn.disabled = true;
     $("#comp-error").hidden = true;
@@ -308,7 +340,7 @@
     mine.comp[key] = entry;
     save().then(function () {
       btn.disabled = false;
-      APP.startQuiz(arabicCompPreset(cal, week, entry, { score: 0, correct: 0, answered: 0 }));
+      APP.startQuiz(arabicCompPreset(cal, week, entry, { score: 0, correct: 0, answered: 0 }, lg));
     }, function () {
       delete mine.comp[key];
       btn.disabled = false;
@@ -316,7 +348,7 @@
     });
   }
   /* quiz: points of the question part so far (0 at the start, the saved state after the language switch) */
-  function arabicCompPreset(cal, week, entry, quiz) {
+  function arabicCompPreset(cal, week, entry, quiz, lg) {
     var sarf = { score: 0, correct: 0, answered: 0 };
     function sync() {
       entry.score = quiz.score + sarf.score; entry.correct = quiz.correct + sarf.correct; entry.answered = quiz.answered + sarf.answered;
@@ -325,9 +357,9 @@
     var finished = false;
     return {
         questions: week.questions,
-        rnd: seeded("arabisch-liga:options:" + cal.key),
-        resume: { kind: "comp-arabic", args: { key: cal.key } },
-        label: T("Arabisch-Liga") + " · " + week.theme.name,
+        rnd: seeded((lg.book === 2 ? "arabisch-liga2" : "arabisch-liga") + ":options:" + cal.key),
+        resume: { kind: "comp-arabic", args: { key: cal.key, sfx: lg.sfx } },
+        label: lg.name + " · " + week.theme.name,
         nextLabel: week.tables.length ? T("Weiter zum Sarf") : T("Zur Rangliste"),
         onProgress: function (p) { quiz.score = p.score; quiz.correct = p.correct; quiz.answered = p.answered; sync(); },
         onFinish: function (p) {
@@ -340,7 +372,7 @@
         onLeave: function () {
           if (!finished || !week.tables.length) { APP.renderSetup(); APP.showView("wettbewerb"); window.scrollTo(0, 0); return; }
           window.FIQH_SARF.play({
-            tables: week.tables, label: T("Arabisch-Liga") + " · Sarf", tab: "wettbewerb",
+            tables: week.tables, label: lg.name + " · Sarf", tab: "wettbewerb",
             onTable: function (res) {
               var perfect = res.correct === res.total, got = res.correct * SARF_CELL + (perfect ? SARF_PERFECT : 0);
               sarf.score += got; sarf.correct += res.correct; sarf.answered += res.total;
@@ -374,9 +406,9 @@
   });
   APP.onResume("comp-arabic", function (a) {
     return whenMine().then(function (m) {
-      var cal = calendar(Date.now()), entry = m && m.comp[cal.key + "a"];
+      var lg = leagueBySfx(a.sfx || "a"), cal = calendar(Date.now()), entry = m && lg && m.comp[cal.key + lg.sfx];
       if (cal.key !== a.key || !entry || entry.done || !window.FIQH_ARABIC) return null;
-      return arabicCompPreset(cal, arWeek(cal), entry, { score: entry.score, correct: entry.correct, answered: entry.answered });
+      return arabicCompPreset(cal, arWeek(cal, lg.book), entry, { score: entry.score, correct: entry.correct, answered: entry.answered }, lg);
     });
   });
   $all("[data-league]").forEach(function (b) {
@@ -449,7 +481,10 @@
   function remind(cal) {
     if (!window.FIQH_REMINDER) return;
     var ready = !!(mine && authUser && authUser.emailVerified);
-    var leagues = (FIQH_PAUSED ? ["arabisch"] : ["fiqh", "arabisch"]).map(function (k) { return { sfx: LEAGUES[k].sfx, name: LEAGUES[k].name }; });
+    /* Arabic: only the levels one plays (any week with that key), else the one chosen in the tabs */
+    var ar = AR_LEAGUES.filter(function (k) { return mine && compKeys(mine, LEAGUES[k].sfx).length; });
+    if (!ar.length) ar = [isAr(league) ? league : "arabisch"];
+    var leagues = (FIQH_PAUSED ? [] : ["fiqh"]).concat(ar).map(function (k) { return { sfx: LEAGUES[k].sfx, name: LEAGUES[k].name }; });
     window.FIQH_REMINDER.update({
       uid: authUser ? authUser.uid : null, ready: ready,
       open: ready ? leagues.filter(function (l) { return !mine.comp[cal.key + l.sfx]; }).map(function (l) { return l.name; }) : [],
@@ -461,13 +496,13 @@
   function renderComp(cal) {
     var lg = LG(), theme = lg.theme(cal.index);
     $all("[data-league]").forEach(function (b) { b.setAttribute("aria-pressed", b.getAttribute("data-league") === league ? "true" : "false"); });
-    var tabs = $(".league-tabs");
-    if (tabs) tabs.hidden = FIQH_PAUSED;
+    var fq = $('[data-league="fiqh"]');
+    if (fq) fq.hidden = FIQH_PAUSED;
     $("#comp-eyebrow").textContent = lg.name + " · " + T("Saison {n}", { n: cal.season });
     $("#comp-title").textContent = T("Woche {n} von {m}", { n: cal.week, m: WEEKS_PER_SEASON });
     $("#comp-theme").textContent = T(theme.name);
     $("#comp-theme-topics").textContent = league === "fiqh" ? theme.topics.map(function (t) { return t.title; }).join(" · ")
-      : theme.lessons.map(function (l) { return l.title; }).join(" · ");
+      : (lg.book === 2 ? T("Madina-Buch 2") + ": " : "") + theme.lessons.map(function (l) { return l.title; }).join(" · ");
     $("#comp-sub").textContent = T("Saison {n} läuft vom {a} bis {b}", { n: cal.season, a: day(cal.seasonStart), b: day(cal.seasonEnd - 1) }) +
       " – " + lg.what + ". " + T("Die Summe der vier Wochen entscheidet.") + (FIQH_PAUSED ? " " + T("Die Fiqh-Liga ruht vorerst.") : "");
     updateCountdown();
@@ -494,7 +529,7 @@
       state.textContent = T("Mitspielen können alle mit einem kostenlosen Konto.");
       return;
     }
-    btn.textContent = league === "fiqh" ? T("Wochenquiz starten") : T("Arabisch-Liga starten");
+    btn.textContent = league === "fiqh" ? T("Wochenquiz starten") : lg.book === 2 ? T("Arabisch-Liga Buch 2 starten") : T("Arabisch-Liga Buch 1 starten");
     if (!mine) { btn.hidden = true; state.textContent = T("Dein Spielerprofil wird geladen …"); return; }
     var e = mine.comp[lkey(cal)];
     btn.hidden = !!e;
@@ -502,6 +537,7 @@
       state.textContent = T("Bestätige zuerst deine E-Mail-Adresse – dann kannst du mitspielen.");
     } else if (!e) {
       state.textContent = league === "fiqh" ? T("Ein Versuch, 15 Fragen, dieselben wie bei allen anderen.")
+        : lg.book === 2 ? T("Ein Versuch: 30 Fragen aus Buch 2, dann 4 Sarf-Tabellen – ein Verb aktiv und ein Verb im Passiv (الْمَاضِي الْمَجْهُولُ، الْمُضَارِعُ الْمَجْهُولُ) – für alle dieselben.")
         : T("Ein Versuch: 30 Fragen, dann 4 Sarf-Tabellen (2 Verben, Vergangenheit und Gegenwart) – für alle dieselben.");
     } else if (e.done) {
       state.innerHTML = T("Diese Woche erledigt: <b>{p} Punkte</b> ({n} / {m} richtig). Nächste Runde ab {d}", { p: pts(e.score), n: e.correct, m: lg.total, d: esc(dayLong(cal.weekEnd)) });
@@ -948,7 +984,7 @@
 
   window.FIQH_SOCIAL = {
     mine: function () { return mine; },
-    arWeek: function (i) { return arWeek(calendar(ANCHOR + i * WEEK + 1)); },
+    arWeek: function (i, book) { return arWeek(calendar(ANCHOR + i * WEEK + 1), book || 1); },
     me: function () { return me; },
     canPlay: canPlay,
     canChat: canChat,
