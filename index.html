@@ -1430,6 +1430,10 @@ bdi[lang="ar"], .ar-in { display: inline-block; max-width: 100%; vertical-align:
 .talk-controls { scroll-margin-bottom: 90px; display: grid; gap: 8px; justify-items: center; padding: 12px; border-radius: 16px; background: var(--surface); border: 1px solid var(--line); box-shadow: var(--shadow); }
 .talk-hint { width: 100%; display: grid; gap: 2px; padding: 8px 10px; border-radius: 10px; background: var(--accent-soft); font-size: .9rem; } .talk-hint .ar-in { font: 400 1.2rem/1.6 var(--arabic); } .talk-hint small { color: var(--muted); } .talk-hint .linkish { justify-self: start; font-size: .88rem; }
 .talk-live { margin: 0; min-height: 1.6em; text-align: center; font: 400 1.15rem/1.6 var(--arabic); color: var(--muted); }
+.talk-live.on { color: var(--primary); font-family: var(--body); font-size: .95rem; } .talk-live.heard { color: var(--ink); font-size: 1.3rem; } .talk-live.warn { color: var(--bad); font: 400 .9rem/1.45 var(--body); }
+.talk-test { display: grid; gap: 6px; justify-items: start; padding-top: 6px; border-top: 1px solid var(--line); } .talk-test small { color: var(--muted); font-size: .82rem; }
+.talk-test .talk-live { justify-self: stretch; text-align: right; }
+.talk-testlog { margin: 0; padding-left: 18px; font-size: .82rem; color: var(--muted); font-variant-numeric: tabular-nums; }
 .talk-mic { display: grid; justify-items: center; gap: 6px; border: 0; background: none; cursor: pointer; color: var(--primary); font: 600 .9rem var(--body); }
 .talk-mic svg { width: 64px; height: 64px; padding: 16px; border-radius: 50%; background: var(--primary); fill: none; stroke: #fff; stroke-width: 1.8; stroke-linecap: round; box-shadow: 0 4px 14px rgba(14, 90, 82, .35); transition: transform .15s; }
 .talk-mic.on svg { background: var(--bad); animation: talk-pulse 1.2s ease-in-out infinite; }
