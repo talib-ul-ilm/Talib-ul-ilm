@@ -300,20 +300,21 @@
       render();
     });
   }
-  function fiqhCompPreset(cal, entry) {
+  function fiqhCompPreset(cal, entry, practice) {
     var counted = 0;
     return {
       questions: weeklyQuestions(cal),
       rnd: seeded("fiqh-kompass:options:" + cal.key),
-      label: T("Wettbewerb") + " · " + T(cal.theme.name),
-      resume: { kind: "comp-fiqh", args: { key: cal.key } },
+      label: (practice ? T("Übung") : T("Wettbewerb")) + " · " + T(cal.theme.name),
+      resume: practice ? null : { kind: "comp-fiqh", args: { key: cal.key } },
       onProgress: function (p) {
         entry.score = p.score; entry.correct = p.correct; entry.answered = p.answered;
-        save().catch(function () {});
+        if (!practice) save().catch(function () {});
       },
       onFinish: function (p) {
         if (entry.done) return;
         entry.score = p.score; entry.correct = p.correct; entry.answered = p.answered; entry.done = true;
+        if (practice) { practiceDone(entry); render(); return; }
         if (!counted) { counted = 1; addGame(p.score); }
         save().catch(function () {});
         render();
@@ -326,6 +327,45 @@
     };
   }
   $("#comp-start").addEventListener("click", startCompetition);
+
+  /* ---------- practice in the format of the weekly quiz ----------
+     The same mix and course as the competition round, as often as one likes – nothing is saved and nothing
+     counts for the rankings (no account needed). „Neue Übungsrunde“: a random week (other lessons/Sachgebiet,
+     other questions); „Diese Woche nochmal“: exactly this week's set, but only after one's own attempt. */
+  var lastPractice = null;      // { score, correct, answered, label }
+  function practiceCal(same) {
+    var cal = calendar(Date.now());
+    if (same) return cal;
+    var idx = Math.floor(Math.random() * 400);
+    return { index: idx, key: "p" + Date.now().toString(36) + Math.floor(Math.random() * 1e6).toString(36), theme: themeFor(idx), week: idx % WEEKS_PER_SEASON + 1 };
+  }
+  function startPractice(same) {
+    var lg = LG(), cal = practiceCal(same);
+    if (same && !(mine && mine.comp[lkey(calendar(Date.now()))] && mine.comp[lkey(calendar(Date.now()))].done)) return;
+    var entry = { score: 0, correct: 0, answered: 0, done: false };
+    lastPractice = null;
+    if (isAr(league)) {
+      if (!window.FIQH_ARABIC) return;
+      APP.startQuiz(arabicCompPreset(cal, arWeek(cal, lg.book), entry, { score: 0, correct: 0, answered: 0 }, lg, true));
+    } else {
+      APP.startQuiz(fiqhCompPreset(cal, entry, true));
+    }
+  }
+  function practiceDone(entry, label) {
+    lastPractice = { score: entry.score, correct: entry.correct, answered: entry.answered, label: label };
+  }
+  function renderPractice(cal) {
+    var box = $("#comp-practice");
+    if (!box) return;
+    var e = mine && mine.comp[lkey(cal)], playedThisWeek = !!(e && e.done);
+    box.innerHTML = '<p class="comp-practice-h">' + T("Üben im Wochenquiz-Format") + "</p>" +
+      "<p>" + T("Gleicher Aufbau wie die Wochenrunde, so oft du willst. Zählt nicht für die Rangliste.") + "</p>" +
+      (lastPractice ? '<p class="comp-practice-last">' + T("Letzte Übungsrunde: <b>{p} Punkte</b> ({n} / {m} richtig)", { p: pts(lastPractice.score), n: lastPractice.correct, m: lastPractice.answered }) + "</p>" : "") +
+      '<div class="comp-practice-btns"><button type="button" class="btn" data-practice="new">🔁 ' + T("Neue Übungsrunde") + "</button>" +
+      (playedThisWeek ? '<button type="button" class="btn" data-practice="same">' + T("Diese Woche nochmal üben") + "</button>" : "") + "</div>" +
+      (!playedThisWeek && authUser ? "<small>" + T("Die Fragen dieser Woche kannst du nach deinem Versuch nochmal üben.") + "</small>" : "");
+    $all("[data-practice]", box).forEach(function (b) { b.addEventListener("click", function () { startPractice(b.getAttribute("data-practice") === "same"); }); });
+  }
 
   /* Arabisch-Liga: first the 30 questions (quiz engine, with time and series bonus),
      then the Sarf tables; every table is saved at once. */
@@ -348,19 +388,20 @@
     });
   }
   /* quiz: points of the question part so far (0 at the start, the saved state after the language switch) */
-  function arabicCompPreset(cal, week, entry, quiz, lg) {
+  function arabicCompPreset(cal, week, entry, quiz, lg, practice) {
     var sarf = { score: 0, correct: 0, answered: 0 };
     function sync() {
       entry.score = quiz.score + sarf.score; entry.correct = quiz.correct + sarf.correct; entry.answered = quiz.answered + sarf.answered;
+      if (practice) { if (entry.done) practiceDone(entry); return; }
       save().catch(function () {});
     }
     var finished = false;
     return {
         questions: week.questions,
         rnd: seeded((lg.book === 2 ? "arabisch-liga2" : "arabisch-liga") + ":options:" + cal.key),
-        resume: { kind: "comp-arabic", args: { key: cal.key, sfx: lg.sfx } },
-        label: lg.name + " · " + week.theme.name,
-        nextLabel: week.tables.length ? T("Weiter zum Sarf") : T("Zur Rangliste"),
+        resume: practice ? null : { kind: "comp-arabic", args: { key: cal.key, sfx: lg.sfx } },
+        label: (practice ? T("Übung") + " · " : "") + lg.name + " · " + week.theme.name,
+        nextLabel: week.tables.length ? T("Weiter zum Sarf") : practice ? T("Fertig") : T("Zur Rangliste"),
         onProgress: function (p) { quiz.score = p.score; quiz.correct = p.correct; quiz.answered = p.answered; sync(); },
         onFinish: function (p) {
           quiz.score = p.score; quiz.correct = p.correct; quiz.answered = p.answered;
@@ -372,7 +413,7 @@
         onLeave: function () {
           if (!finished || !week.tables.length) { APP.renderSetup(); APP.showView("wettbewerb"); window.scrollTo(0, 0); return; }
           window.FIQH_SARF.play({
-            tables: week.tables, label: lg.name + " · Sarf", tab: "wettbewerb",
+            tables: week.tables, label: (practice ? T("Übung") + " · " : "") + lg.name + " · Sarf", tab: "wettbewerb",
             onTable: function (res) {
               var perfect = res.correct === res.total, got = res.correct * SARF_CELL + (perfect ? SARF_PERFECT : 0);
               sarf.score += got; sarf.correct += res.correct; sarf.answered += res.total;
@@ -495,6 +536,7 @@
 
   function renderComp(cal) {
     var lg = LG(), theme = lg.theme(cal.index);
+    renderPractice(cal);
     $all("[data-league]").forEach(function (b) { b.setAttribute("aria-pressed", b.getAttribute("data-league") === league ? "true" : "false"); });
     var fq = $('[data-league="fiqh"]');
     if (fq) fq.hidden = FIQH_PAUSED;

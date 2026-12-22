@@ -1367,5 +1367,12 @@ window.I18N_EN = {
   "intransitiv, Passiv mit Präposition": "intransitive, passive with preposition",
   "Bāb 5, ohne Passiv": "Bāb 5, no passive",
   "intransitiv: Passiv nur mit Präposition, z. B. {w}": "intransitive: passive only with a preposition, e.g. {w}",
-  "Bāb 5 (Eigenschaft), daher ohne Passiv": "Bāb 5 (quality), so no passive"
+  "Bāb 5 (Eigenschaft), daher ohne Passiv": "Bāb 5 (quality), so no passive",
+  "Übung": "Practice",
+  "Üben im Wochenquiz-Format": "Practise in the weekly quiz format",
+  "Gleicher Aufbau wie die Wochenrunde, so oft du willst. Zählt nicht für die Rangliste.": "Same structure as the weekly round, as often as you like. Doesn't count for the rankings.",
+  "Letzte Übungsrunde: <b>{p} Punkte</b> ({n} / {m} richtig)": "Last practice round: <b>{p} points</b> ({n} / {m} correct)",
+  "Neue Übungsrunde": "New practice round",
+  "Diese Woche nochmal üben": "Practise this week again",
+  "Die Fragen dieser Woche kannst du nach deinem Versuch nochmal üben.": "You can practise this week's questions again after your attempt."
 };
