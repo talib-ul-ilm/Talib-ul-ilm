@@ -201,6 +201,32 @@ service cloud.firestore {
         && request.resource.data.at is int;
     }
 
+    // Push subscription of one device for the weekly-quiz reminder (reminder.js), id "<uid>_<device>".
+    // Only its owner reads, writes and deletes it. The sender (GitHub Action with the admin SDK,
+    // .github/push/send.mjs) reads all of them and alone writes "sent" (which week was already announced).
+    match /push/{id} {
+      allow read, delete: if signedIn() && resource.data.uid == request.auth.uid;
+      allow create, update: if signedIn() && verified()
+        && request.resource.data.uid == request.auth.uid
+        && id.matches(request.auth.uid + '_[a-z0-9]{1,24}')
+        && request.resource.data.keys().hasOnly(['uid', 'sub', 'tz', 'locale', 'leagues', 'anchor', 'week', 'per', 'from', 'to', 'and', 'texts', 'at', 'sent'])
+        && request.resource.data.sub is map
+        && request.resource.data.sub.keys().hasOnly(['endpoint', 'keys', 'expirationTime'])
+        && request.resource.data.sub.endpoint is string
+        && request.resource.data.sub.endpoint.matches('https://[^ ]{10,800}')
+        && request.resource.data.tz is string && request.resource.data.tz.size() <= 64
+        && request.resource.data.leagues is list && request.resource.data.leagues.size() <= 6
+        && request.resource.data.texts is map && request.resource.data.texts.keys().hasOnly(['new', 'last'])
+        && request.resource.data.anchor is int && request.resource.data.week is int && request.resource.data.per is int
+        && request.resource.data.from is int && request.resource.data.to is int
+        && (!('sent' in request.resource.data) || resource != null && 'sent' in resource.data && request.resource.data.sent == resource.data.sent);
+    }
+
+    // Public key for Web Push. Written once by the sender; the private key (config/vapid) is never readable.
+    match /public/{doc} {
+      allow read: if true;
+    }
+
     // Public profile picture.
     match /avatars/{uid} {
       allow read: if true;

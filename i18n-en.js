@@ -692,6 +692,7 @@ window.I18N_EN = {
  "Grundstamm": "Basic stem",
  "Die 10 Stämme": "The 10 stems",
  "Tabellen ordnen": "Sort tables",
+ "Sie kommt als Nachricht auf dein Gerät, auch wenn die App geschlossen ist.": "It comes as a message on your device, even when the app is closed.",
  "Tabelle": "table",
  "Ṣarf-Tabelle": "Ṣarf table",
  "Ganze Tabelle zeigen": "Show the whole table",

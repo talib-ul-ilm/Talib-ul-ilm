@@ -67,8 +67,19 @@ Für eine öffentliche Seite in Deutschland sind Impressum und Datenschutzhinwei
      Er erlaubt vollen Zugriff auf das Firebase-Projekt. In den GitHub-Secrets ist er verschlüsselt, und niemand kann ihn dort wieder ansehen.
 
   Ohne Secret laufen nur die Tests. Dann die Regeln wie oben von Hand einfügen: Firestore → Regeln → Veröffentlichen.
+- **Erinnerung als Nachricht aufs Handy (Web Push):** Die GitHub Action `.github/workflows/quiz-push.yml` läuft
+  nachmittags alle 30 Minuten und schickt die Erinnerung an das Wochenquiz an alle Geräte, auf denen sie eingeschaltet ist.
+  Sie kommt auch an, wenn die App geschlossen ist. Die Action braucht **dasselbe Secret `FIREBASE_SERVICE_ACCOUNT`** wie oben, sonst nichts.
+  Beim ersten Lauf legt sie das Schlüsselpaar für Web Push selbst in Firebase an: `config/vapid` ist privat, `public/vapid` öffentlich.
+  Einmalig nach dem Einrichten:
+  1. Die neuen Regeln müssen in Firebase sein. Mit Secret macht das die Action „Firestore-Regeln“ selbst, sonst von Hand wie in Schritt 6.
+  2. GitHub → **Actions → „Wochenquiz-Erinnerung (Push)“ → Run workflow**. Danach können die Schüler in der Wettbewerbskarte
+     „Erinnerung einschalten“ tippen. Wer sie schon eingeschaltet hatte, wird beim nächsten Öffnen der App automatisch umgestellt.
+
+  Auf dem **iPhone** geht das ab iOS 16.4, und nur wenn die App über **Teilen → „Zum Home-Bildschirm“** installiert ist und von dort geöffnet wird.
+  Android, Windows und macOS brauchen das nicht. Das Protokoll der Action zeigt nur Zahlen (gesendet, nichts fällig, abgelaufen), keine Namen.
 - **Chat-Index:** Der Chat braucht keinen eigenen Index. Falls Firebase im Browser trotzdem „requires an index“ meldet, führt der Link in der Fehlermeldung direkt zum Anlegen.
-- **Regeln testen:** `cd tests && npm install && npm test` startet den Firestore-Emulator (Java nötig) und prüft 86 Fälle,
+- **Regeln testen:** `cd tests && npm install && npm test` startet den Firestore-Emulator (Java nötig) und prüft 131 Fälle,
   z. B. doppelte Namen, Kunya-Pflicht, fremde Punkte, einen zweiten Versuch pro Woche, Chat zwischen Bruder und Schwester,
-  Mitlesen durch Dritte, Blockieren oder Skripte als Profilbild.
+  Mitlesen durch Dritte, Blockieren, Skripte als Profilbild oder fremde Push-Abos.
 - **Regeln per Kommandozeile hochladen** (statt Schritt 6): `npx firebase-tools deploy --only firestore:rules --project <projekt-id>`.

@@ -1,7 +1,7 @@
 /* Service worker: makes Ṭālibu l-ʿIlm installable and usable offline.
    Own files: network first (always the newest version when online), cache as fallback.
    Fonts and the Firebase SDK: cache first. Firebase data itself is never cached here. */
-var CACHE = "fiqh-kompass-v123";
+var CACHE = "fiqh-kompass-v124";
 var REMIND = "fiqh-reminder";   // state of the weekly-quiz reminder (reminder.js), kept across updates
 var CORE = [
   "./", "index.html", "datenschutz.html", "manifest.webmanifest", "i18n-en.js", "i18n.js",
@@ -93,6 +93,7 @@ function remindInView() {
 function remindCheck() {
   return remindLoad().then(function (s) {
     if (!s || !s.on || !s.uid || self.Notification && self.Notification.permission !== "granted") return;
+    if (s.push) return;     // the message comes by Web Push (push event below), not from here
     var now = Date.now(), wk = remindWeek(s, now);
     return remindPlayed(s).then(function (done) {
       var open = (s.leagues || []).filter(function (l) { return !done[wk.key + l.sfx]; });
@@ -126,6 +127,22 @@ self.addEventListener("message", function (e) {
       return remindStore(d.state);
     }).then(remindCheck));
   } else if (d.type === "remind-check") e.waitUntil(remindCheck());
+});
+/* Web Push from .github/push/send.mjs: { title, body, tag, kind, week, lang }.
+   Always shown (browsers require it); remembered as sent so the local check cannot repeat it. */
+self.addEventListener("push", function (e) {
+  var d = {};
+  try { d = e.data ? e.data.json() : {}; } catch (x) { d = { body: e.data ? e.data.text() : "" }; }
+  e.waitUntil(remindLoad().then(function (s) {
+    if (!s || !d.kind || !d.week) return;
+    s.sent = s.sent || {};
+    s.sent[d.kind] = d.week;
+    return remindStore(s);
+  }).catch(function () {}).then(function () {
+    return self.registration.showNotification(d.title || "Ṭālibu l-ʿIlm", {
+      body: d.body || "", tag: d.tag || "quiz-reminder", icon: "icons/icon-192.png", badge: "icons/favicon-32.png", lang: d.lang || "de-DE"
+    });
+  }));
 });
 self.addEventListener("periodicsync", function (e) {
   if (e.tag === "quiz-reminder") e.waitUntil(remindCheck());
