@@ -18,8 +18,10 @@
   var TTS = window.speechSynthesis || null;
 
   /* ---------- Arabic text helpers ---------- */
+  /* recognisers (above all Apple's) also send Persian/Urdu letters (ی ک ە) and invisible direction marks – the same for us */
   function norm(s) {
-    return String(s || "").replace(/[\u064B-\u065F\u0670\u0640]/g, "").replace(/[أإآٱ]/g, "ا").replace(/ى/g, "ي").replace(/ة/g, "ه")
+    return String(s || "").replace(/[\u200B-\u200F\u202A-\u202E\u2066-\u2069\u061C\uFEFF]/g, "")
+      .replace(/[\u064B-\u065F\u0670\u0640]/g, "").replace(/[أإآٱ]/g, "ا").replace(/[ىیۍې]/g, "ي").replace(/[کڪ]/g, "ك").replace(/[ةەۀہ]/g, "ه")
       .replace(/[٠-٩]/g, function (d) { return "٠١٢٣٤٥٦٧٨٩".indexOf(d); }).replace(/[۰-۹]/g, function (d) { return "۰۱۲۳۴۵۶۷۸۹".indexOf(d); })
       .replace(/[.,!?؟،؛:"'«»()\-]/g, " ").replace(/\s+/g, " ").trim().toLowerCase();
   }
@@ -139,7 +141,7 @@
     return ws.length && ws.length <= 2 && !ws.some(stopWord) ? ws.join(" ") : null;
   }
   /* the recognised words as they came, for display (without the marker words) */
-  function show(s) { return String(s).trim(); }
+  function show(s) { return String(s).replace(/[\u200B-\u200F\u202A-\u202E\u2066-\u2069\u061C\uFEFF]/g, "").trim(); }
 
   function pick(list) { return list[Math.floor(Math.random() * list.length)]; }
   /* ---------- what an answer is: kind → understand(text, gender) = null | { ok, react, tip, slot } ---------- */
@@ -561,7 +563,7 @@
   var IOS = /iPad|iPhone|iPod/.test(navigator.userAgent) || navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1;
   var STANDALONE = window.matchMedia && window.matchMedia("(display-mode: standalone)").matches || navigator.standalone === true;
   var LANGS = ["ar-SA", "ar", "ar-EG"], langIx = 0;
-  var stopTimer = null, maxTimer = null, deafTimer = null, userStop = false;
+  var stopTimer = null, maxTimer = null, deafTimer = null, userStop = false, lastCode = "";
   function clearTimers() { clearTimeout(stopTimer); clearTimeout(maxTimer); clearTimeout(deafTimer); }
   function stopListening() { if (rec) { try { rec.stop(); } catch (e) {} } }
   /* the text of all results: final ones in order plus the current interim one; Safari sometimes repeats the
@@ -633,7 +635,7 @@
       stopTimer = setTimeout(finish, 2000);         // 2 s quiet after the last words: done
     };
     r.onerror = function (e) {
-      errCode = e.error;
+      errCode = e.error; lastCode = e.error;
       if (e.error === "language-not-supported" && langIx < LANGS.length - 1) { langIx++; micError = ""; r.__retry = true; return; }
       micError = errorText(e.error);
     };
@@ -685,7 +687,7 @@
   function listen(auto) {
     if (!SR || !run || run.done) return;
     if (listening) { if (auto === true) return; clearTimeout(stopTimer); userStop = true; stopListening(); return; }
-    if (auto !== "again") emptyRuns = 0;
+    if (auto !== "again") { emptyRuns = 0; lastCode = ""; }
     micError = ""; micState = "wait"; heardNow = ""; userStop = false;
     listening = true;           // shown as listening at once, the mic follows when the voice is quiet
     rerender();
@@ -703,6 +705,9 @@
           return;
         }
         if (!micError) micError = T("Ich habe nichts verstanden. Tippe auf das Mikrofon, sprich und warte kurz – die Antwort wird dann von selbst ausgewertet.");
+        /* a short technical note for screenshots: how often nothing came back and the last error code */
+        micError += " [" + T("leer ×{n}", { n: emptyRuns + 1 }) + (lastCode ? ", Code: " + lastCode : "") + (IOS ? ", iOS" : "") + (STANDALONE ? ", App" : "") + "]";
+        lastCode = "";
         rerender();
       }, function (st) {
         micState = st;
