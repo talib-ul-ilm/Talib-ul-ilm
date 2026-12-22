@@ -406,6 +406,10 @@ mark { background: var(--accent-soft); color: inherit; padding: 0 2px; border-ra
 .comp-action { display: flex; gap: 14px; align-items: center; flex-wrap: wrap; }
 .comp-state { margin: 0; color: var(--muted); }
 .comp-state b { color: var(--ink); }
+.comp-practice { display: grid; gap: 6px; margin-top: 4px; padding: 12px 14px; border-radius: var(--radius); background: var(--surface-2); border: 1px solid var(--line); }
+.comp-practice p { margin: 0; color: var(--muted); font-size: .92rem; } .comp-practice .comp-practice-h { color: var(--ink); font-weight: 700; font-size: .98rem; }
+.comp-practice-last b { color: var(--ink); } .comp-practice small { color: var(--muted); font-size: .82rem; }
+.comp-practice-btns { display: flex; gap: 8px; flex-wrap: wrap; }
 .remind { margin-top: 10px; padding: 10px 12px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface-2); display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; }
 .remind p { margin: 0; flex: 1 1 260px; font-size: .9rem; color: var(--muted); } .remind p b { color: var(--ink); }
 .comp-error { margin: 0; color: var(--bad); background: var(--bad-soft); padding: 10px 14px; border-radius: var(--radius); }
@@ -2131,6 +2135,7 @@ bdi[lang="ar"], .ar-in { display: inline-block; max-width: 100%; vertical-align:
           <div class="comp-action">
             <button type="button" class="btn btn-primary btn-lg" id="comp-start">Wochenquiz starten</button>
             <p class="comp-state" id="comp-state"></p>
+            <div class="comp-practice" id="comp-practice"></div>
             <div class="remind" id="remind" hidden></div>
           </div>
           <ul class="rules">
