@@ -277,6 +277,16 @@ In jeder Quiz-Runde (Fiqh, Taǧwīd und Arabisch, Themen- wie gemischter Modus) 
 - **Ergebnis:** 2 Punkte für eine Antwort auf Anhieb, 1 für eine spätere. Am Ende stehen die Tipps (z. B. „Ganzer Satz: عُمْرِي … سَنَةً“) und das Gesagte (Name, Land, Stadt). Das beste Ergebnis je Situation steht in `fiqh:talk`.
 - **Brüder sprechen mit Brüdern, Schwestern mit Schwestern.** Das Geschlecht kommt aus dem Spielerprofil, sonst wählt man es selbst („Ich bin: Bruder | Schwester“, `fiqh:talkopts`). Die Texte haben `{m|f}`-Formen (حَالُكَ / حَالُكِ).
 - **Stufe 1 (Anfänger):** Begrüßen und ins Gespräch kommen. 4 Situationen: nach dem Gebet in der Moschee (Yūsuf/Maryam), erster Tag an der Universität (Ḥāmid/Ḫadīǧa, man grüßt selbst zuerst), erste Stunde beim Lehrer (Ustāḏ ʿUmar/Ustāḏa Fāṭima), im Flugzeug nach Medina (Saʿīd/Sāra). Stufe 2 und 3 sind angekündigt.
+- **Zwei Wege zu sprechen** (`mode()`, gemerkt in `fiqh:talkopts`):
+  - **⌨️ Diktat der Tastatur.** Standard auf iPhone/iPad. Man tippt ins Antwortfeld, wählt die arabische Tastatur und tippt auf deren Mikrofon 🎤. Der Text wird 2,5 s nach der letzten Änderung von selbst geschickt (oder mit „Senden“/Enter). Danach verliert das Feld den Fokus, damit die Stimme der Figur nicht mitdiktiert wird. Die Website fragt dabei nie nach dem Mikrofon, das Diktat gehört zum System.
+  - **🎙️ Mikrofon der App**: die Spracherkennung des Browsers, Standard auf Android und am Computer.
+- **Auf jede Art von Antwort vorbereitet** (`answer`):
+  - **Gegenfragen** (وَأَنْتَ؟ مَا اسْمُكَ؟ كَمْ عُمْرُكَ؟ مِنْ أَيْنَ أَنْتَ؟ …) beantwortet die Figur mit eigenen Angaben. Jede Figur hat Alter, Land und Stadt (`npc.age/from/city`).
+  - **Wiederholung** (مَاذَا؟ مَرَّةً أُخْرَى، لَمْ أَفْهَمْ، بِبُطْءٍ): Die Figur spricht langsamer. Bei „لَا أَعْرِفُ“ hilft sie. Dank und Gruß zwischendurch erwidert sie. Nichts davon zählt als Fehler.
+  - **Mehrere Angaben in einem Satz** werden gemerkt (`extras`, `run.pre`); spätere Fragen dazu entfallen, die Figur reagiert nur darauf.
+  - **Antwort auf eine andere Frage** (z. B. das Alter, wenn nach dem Land gefragt war; ein Land, wenn nach der Stadt gefragt war): Die Figur nimmt sie auf („…، وَلَكِنْ مِنْ أَيْنَ أَنْتَ؟“) und fragt erneut, ohne Fehlerpunkt (`other`).
+  - **Stoppwörter** (`STOP`: Fragewörter, Dank, Gruß, Zahlen …) sind nie Name, Land oder Stadt. Ein Name endet vor „وعمري“ usw. Eine Vermutung ohne Signalwort zählt nicht, wenn der Satz eindeutig etwas anderes ist.
+  - **Abwechslung:** Reaktionen und „nicht verstanden“ variieren. Beim zweiten Versuch wird die Frage anders gestellt (`ALT`).
 - **Zuhören, robust für echte Geräte:**
   - Die Stimme der Figur wird erst beendet; das Mikrofon startet, wenn das Audio frei ist (iPhone).
   - Die Erkennung läuft durchgehend (`continuous`) und endet von selbst 1,5 s nach den letzten Worten, spätestens nach 15 s, oder mit einem Tippen. Safari liefert oft kein Endergebnis, darum ist das nötig.

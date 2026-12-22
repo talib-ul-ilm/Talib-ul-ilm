@@ -1423,7 +1423,7 @@ bdi[lang="ar"], .ar-in { display: inline-block; max-width: 100%; vertical-align:
 .talk-bubble { max-width: 86%; display: grid; gap: 4px; padding: 10px 12px; border-radius: 14px; background: var(--surface); border: 1px solid var(--line); position: relative; }
 .talk-npc .talk-bubble { border-top-left-radius: 4px; padding-left: 40px; }
 .talk-me .talk-bubble { border-top-right-radius: 4px; background: var(--primary-soft); border-color: transparent; }
-.talk-me.bad .talk-bubble { background: var(--bad-soft); }
+.talk-me.bad .talk-bubble { background: var(--bad-soft); } .talk-me.other .talk-bubble { background: var(--accent-soft); }
 .talk-bubble small { color: var(--muted); font-size: .84rem; }
 .talk-ar { font: 400 1.3rem/1.7 var(--arabic); }
 .talk-play { position: absolute; left: 8px; top: 9px; border: 0; background: none; font-size: 1.05rem; cursor: pointer; padding: 2px; }
@@ -1433,6 +1433,10 @@ bdi[lang="ar"], .ar-in { display: inline-block; max-width: 100%; vertical-align:
 .talk-live.on { color: var(--primary); font-family: var(--body); font-size: .95rem; } .talk-live.heard { color: var(--ink); font-size: 1.3rem; } .talk-live.warn { color: var(--bad); font: 400 .9rem/1.45 var(--body); }
 .talk-test { display: grid; gap: 6px; justify-items: start; padding-top: 6px; border-top: 1px solid var(--line); } .talk-test small { color: var(--muted); font-size: .82rem; }
 .talk-test .talk-live { justify-self: stretch; text-align: right; }
+.talk-mode { display: grid; gap: 6px; padding-top: 6px; border-top: 1px solid var(--line); } .talk-mode > span { color: var(--muted); font-size: .9rem; } .talk-mode small { color: var(--muted); font-size: .84rem; }
+.talk-kbd { display: flex; gap: 8px; width: 100%; align-items: stretch; }
+.talk-kbd textarea { flex: 1; min-width: 0; resize: none; padding: 10px 12px; border: 2px solid var(--primary); border-radius: 12px; font: 400 1.3rem/1.6 var(--arabic); background: var(--surface); color: var(--ink); }
+.talk-kbd textarea:focus { outline: none; box-shadow: 0 0 0 3px var(--primary-soft); }
 .talk-perm { font-size: .88rem; } .talk-perm summary { cursor: pointer; color: var(--primary); font-weight: 600; } .talk-perm ol { margin: 6px 0 0; padding-left: 20px; display: grid; gap: 4px; color: var(--muted); }
 .talk-testlog { margin: 0; padding-left: 18px; font-size: .82rem; color: var(--muted); font-variant-numeric: tabular-nums; }
 .talk-mic { display: grid; justify-items: center; gap: 6px; border: 0; background: none; cursor: pointer; color: var(--primary); font: 600 .9rem var(--body); }
