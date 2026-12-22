@@ -616,7 +616,8 @@
       rec.lang = LANGS[langIx];
       rec.interimResults = true;
       rec.maxAlternatives = 3;
-      rec.continuous = true;
+      /* Safari on iPhone/iPad stays more reliable with one short recording per answer; elsewhere continuous */
+      rec.continuous = !IOS;
     } catch (e) { micError = T("Die Spracherkennung konnte nicht starten."); onStatus("error"); return; }
     var r = rec;
     function finish() { if (!finished) { finished = true; try { r.stop(); } catch (e) {} } }
@@ -650,8 +651,9 @@
         listening = true;
         return;
       }
+      var byUser = userStop;
       userStop = false;
-      onDone(heard.text ? [heard.text].concat(heard.alts) : []);
+      onDone(heard.text ? [heard.text].concat(heard.alts) : [], byUser);
     };
     maxTimer = setTimeout(finish, 15000);
     deafTimer = setTimeout(function () {
@@ -679,18 +681,29 @@
     if (!opts.auto || !SR || !run || run.done || listening || document.hidden) return;
     listen(true);
   }
+  var emptyRuns = 0;
   function listen(auto) {
     if (!SR || !run || run.done) return;
     if (listening) { if (auto === true) return; clearTimeout(stopTimer); userStop = true; stopListening(); return; }
+    if (auto !== "again") emptyRuns = 0;
     micError = ""; micState = "wait"; heardNow = ""; userStop = false;
     listening = true;           // shown as listening at once, the mic follows when the voice is quiet
     rerender();
     audioFree().then(function () {
       if (!run || run.done) { listening = false; return; }
-      startRecognition(function (alts) {
+      startRecognition(function (alts, byUser) {
         micState = "";
-        if (alts.length) answer(alts);
-        else { if (!micError) micError = T("Ich habe nichts verstanden. Tippe auf das Mikrofon, sprich und warte kurz – die Antwort wird dann von selbst ausgewertet."); rerender(); }
+        if (alts.length) { emptyRuns = 0; answer(alts); return; }
+        /* nothing came back (Safari now and then): listen again quietly, up to two times, before showing a message */
+        var hard = /nicht erlaubt|gesperrt|kein Arabisch|Internetverbindung|Kein Mikrofon/.test(micError);
+        if (!byUser && !hard && emptyRuns < 2 && run && !run.done && !document.hidden) {
+          emptyRuns++;
+          micError = "";
+          setTimeout(function () { listen("again"); }, 300);
+          return;
+        }
+        if (!micError) micError = T("Ich habe nichts verstanden. Tippe auf das Mikrofon, sprich und warte kurz – die Antwort wird dann von selbst ausgewertet.");
+        rerender();
       }, function (st) {
         micState = st;
         if (st === "start") setLive(T("Mikrofon an – sprich jetzt …"), "on");
