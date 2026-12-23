@@ -64,9 +64,15 @@
      - Buch 2 (key "s1w2b"): the same from Madina-Buch 2 – Vokabeln of the week's lessons, Grammatik
        and Iʿrāb from the whole of book 2 (one from each tenth) – and as new Sarf the passive:
        one verb active (past, present), one transitive verb passive (الْمَاضِي الْمَجْهُولُ, الْمُضَارِعُ الْمَجْهُولُ).
+       From week AR2_AMR_FROM (28.12.2026) the active verb also has its command (الْأَمْرُ, 14 persons as in
+       sarf.js: اُنْصُرْ … and لِيَنْصُرْ، لِأَنْصُرْ) – 5 tables; earlier weeks keep their 4.
      Every week is thus about equally hard. Their points count only in the Arabic rankings, not in the quiz total. */
   var AR_Q = 10, AR_VERBS = 2;
   var AR_CELLS = AR_VERBS * 2 * 14, AR_TOTAL = 3 * AR_Q + AR_CELLS;
+  var AR2_AMR_FROM = 14;
+  function amrWeek(book, index) { return book === 2 && index >= AR2_AMR_FROM; }
+  /* questions + Sarf cells of a league in a given week (Buch 2 has 14 more cells from AR2_AMR_FROM) */
+  function lgTotal(lg, index) { return lg.total + (amrWeek(lg.book, index) ? 14 : 0); }
   var SARF_CELL = 10, SARF_PERFECT = 50;
   /* Without Fiqh content (app.js fiqhOff) the Fiqh-Liga rests; only the Arabisch-Liga runs.
      Since 12.10.2026 its weekly questions come from „Wasīlatu ṭ-Ṭalab“ (data.js); the points stay. */
@@ -92,7 +98,7 @@
     arabisch: { sfx: "a", book: 1, total: AR_TOTAL, name: T("Arabisch-Liga · Buch 1"), theme: arTheme,
       what: T("10 Vokabeln aus den Lektionen der Woche, 10 Grammatikfragen aus dem ganzen Buch, 10 neue Iʿrāb-Sätze und der Sarf von 2 Verben – jede Woche gleich schwer") },
     arabisch2: { sfx: "b", book: 2, total: AR_TOTAL, name: T("Arabisch-Liga · Buch 2"), theme: arTheme2,
-      what: T("Madina-Buch 2: 10 Vokabeln aus den Lektionen der Woche, 10 Grammatik- und 10 Iʿrāb-Fragen aus dem ganzen Buch, dazu Sarf mit Passiv (Vergangenheit und Gegenwart) – jede Woche gleich schwer") }
+      what: T("Madina-Buch 2: 10 Vokabeln aus den Lektionen der Woche, 10 Grammatik- und 10 Iʿrāb-Fragen aus dem ganzen Buch, dazu Sarf mit Befehl und Passiv – jede Woche gleich schwer") }
   };
   function leagueBySfx(sfx) { for (var k in LEAGUES) if (LEAGUES[k].sfx === sfx) return LEAGUES[k]; return null; }
   function LG() { return LEAGUES[league]; }
@@ -141,11 +147,12 @@
     });
     return out;
   }
-  function arTables(S, rnd, book) {
+  function arTables(S, rnd, book, index) {
     var tabs = [];
     arVerbs(S, rnd, book).forEach(function (v, i) {
       if (book === 2 && i === 1) tabs.push(S.table(v.id, "madi_p"), S.table(v.id, "mudari_p"));
       else tabs.push(S.table(v.id, "madi"), S.table(v.id, "mudari"));
+      if (i === 0 && amrWeek(book, index)) tabs.push(S.table(v.id, "amr"));
     });
     return tabs;
   }
@@ -157,7 +164,7 @@
       var rnd2 = seeded("arabisch-liga2:" + cal.key);
       var pool2 = A.allQuestions.filter(function (q) { return ids.indexOf(q.lesson) !== -1; });
       var list2 = arVocab(pool2, rnd2).concat(arGrammar(A, cal.index, 2), arGrammar(A, cal.index, 2, /^ar-i-/, "irab", true));
-      return { theme: theme, questions: list2, tables: S ? arTables(S, rnd2, 2) : [] };
+      return { theme: theme, questions: list2, tables: S ? arTables(S, rnd2, 2, cal.index) : [] };
     }
     var rnd = seeded("arabisch-liga:" + cal.key);
     if (cal.index >= AR_BALANCED_FROM) {
@@ -336,7 +343,7 @@
   function practiceCal(same) {
     var cal = calendar(Date.now());
     if (same) return cal;
-    var idx = Math.floor(Math.random() * 400);
+    var idx = AR2_AMR_FROM + Math.floor(Math.random() * 400);
     return { index: idx, key: "p" + Date.now().toString(36) + Math.floor(Math.random() * 1e6).toString(36), theme: themeFor(idx), week: idx % WEEKS_PER_SEASON + 1 };
   }
   function startPractice(same) {
@@ -556,7 +563,7 @@
       var theme = T(lg.theme(cal.index - cal.week + w).name);
       var cls = w === cal.week ? "now" : w > cal.week ? "future" : "";
       var val, note;
-      if (e) { cls += " done"; val = pts(e.score); note = e.done ? T("{n} / {m} richtig", { n: e.correct, m: lg.total }) : T("abgebrochen"); }
+      if (e) { cls += " done"; val = pts(e.score); note = e.done ? T("{n} / {m} richtig", { n: e.correct, m: lgTotal(lg, cal.index - cal.week + w) }) : T("abgebrochen"); }
       else if (w < cal.week) { val = "–"; note = mine ? T("verpasst") : T("vorbei"); }
       else if (w === cal.week) { val = T("offen"); note = T("bis {d}", { d: dayLong(cal.weekEnd - 1) }); }
       else { val = "–"; note = T("ab {d}", { d: day(start) }); }
@@ -579,10 +586,11 @@
       state.textContent = T("Bestätige zuerst deine E-Mail-Adresse – dann kannst du mitspielen.");
     } else if (!e) {
       state.textContent = league === "fiqh" ? T("Ein Versuch, 15 Fragen, dieselben wie bei allen anderen.")
+        : lg.book === 2 && amrWeek(2, cal.index) ? T("Ein Versuch: 30 Fragen aus Buch 2, dann 5 Sarf-Tabellen – ein Verb aktiv mit Befehl (الْأَمْرُ) und ein Verb im Passiv (الْمَاضِي الْمَجْهُولُ، الْمُضَارِعُ الْمَجْهُولُ) – für alle dieselben.")
         : lg.book === 2 ? T("Ein Versuch: 30 Fragen aus Buch 2, dann 4 Sarf-Tabellen – ein Verb aktiv und ein Verb im Passiv (الْمَاضِي الْمَجْهُولُ، الْمُضَارِعُ الْمَجْهُولُ) – für alle dieselben.")
         : T("Ein Versuch: 30 Fragen, dann 4 Sarf-Tabellen (2 Verben, Vergangenheit und Gegenwart) – für alle dieselben.");
     } else if (e.done) {
-      state.innerHTML = T("Diese Woche erledigt: <b>{p} Punkte</b> ({n} / {m} richtig). Nächste Runde ab {d}", { p: pts(e.score), n: e.correct, m: lg.total, d: esc(dayLong(cal.weekEnd)) });
+      state.innerHTML = T("Diese Woche erledigt: <b>{p} Punkte</b> ({n} / {m} richtig). Nächste Runde ab {d}", { p: pts(e.score), n: e.correct, m: lgTotal(lg, cal.index), d: esc(dayLong(cal.weekEnd)) });
     } else if (APP.isPlaying()) {
       state.textContent = T("Deine Runde läuft gerade.");
     } else {
